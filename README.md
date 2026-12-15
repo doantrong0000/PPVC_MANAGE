@@ -3,26 +3,58 @@
 Bảng Kanban theo dõi từng module PPVC qua 9 bước:
 Tạo firstcut → Đã check ở VN → Updated → Sent to engineer check → Send out → Updated Rev 1 → Sent out Rev 1 → Updated Rev 2 → Finish.
 
-Bản đang chạy (artifact trên claude.ai): https://claude.ai/artifact/Apz8YeZ5KaCRAjPLKvnmKw
-Dữ liệu dự án và thẻ lưu trong database của artifact, không nằm trong repo này.
+Frontend React (Vite), backend Node.js (Express) với SQLite, đăng nhập bằng Microsoft 365. Thay đổi của người khác hiện ngay trên bảng (Server-Sent Events).
 
 ## File
 
-| File | Nội dung |
+| Thư mục / file | Nội dung |
 |---|---|
-| `ppvc-board.html` | Toàn bộ trang (HTML + CSS + JS). Đây là file được publish lên artifact |
-| `tools/make_seed.py` | Sinh dữ liệu mẫu (2 dự án, 36 thẻ) vào `tools/seed/` |
-| `tools/seed/` | JSON dữ liệu mẫu đã sinh |
-| `tools/build_harness.py` | Tạo `tools/test.html`: trang + bản giả lập `window.claude` (db, user, assets) để chạy thử trên máy |
+| `client/` | Frontend React. `src/store.js` giữ trạng thái và mọi thao tác (quyền, ghi, tự lưu, xung đột); `src/components/` là giao diện |
+| `server/` | Backend Node. `src/docs.js` lưu document, `src/realtime.js` đẩy thay đổi, `src/auth.js` đăng nhập, `src/assets.js` file PDF, `src/teams.js` tìm trong Teams |
+| `server/data/` | Database SQLite (`ppvc.db`) và PDF đã tải lên (`uploads/`). Không đưa vào git |
+| `tools/make_seed.py`, `tools/seed/` | Sinh và chứa dữ liệu mẫu (2 dự án, 36 thẻ) |
 
-## Chạy thử trên máy
+## Cài đặt
+
+Cần Node.js 22.13 trở lên (dùng module `node:sqlite` có sẵn).
 
 ```bash
-python tools/build_harness.py
-python -m http.server 8765 --bind 127.0.0.1 --directory tools
+npm install
 ```
 
-Mở http://127.0.0.1:8765/test.html (chủ bảng). Thử vai trò khác bằng `?as=u_mgr` (Quản lý), `?as=u_eng` (Kỹ sư), `?as=u_bim` (BIM Designer), `?as=u_new` (người chưa có vai trò).
+```bash
+npm run seed
+```
+
+`npm run seed` nạp dữ liệu mẫu và vai trò cho người dùng thử; chỉ chạy khi database chưa có dự án.
+
+## Chạy khi phát triển
+
+```bash
+npm run dev
+```
+
+Mở http://localhost:5173. Server chạy ở cổng 3001, Vite chuyển `/api` và `/auth` sang đó.
+
+Khi chưa cấu hình Microsoft 365, trang đăng nhập cho chọn người dùng thử: Doan Trong (chủ bảng), Quản lý Minh, Kỹ sư Lan, BIM Huy, Người mới. Chế độ này bị chặn khi `NODE_ENV=production`.
+
+## Chạy thật
+
+1. Đăng ký app trong Microsoft Entra ID (Azure AD): loại Web, Redirect URI `<APP_URL>/auth/callback`, tạo client secret, quyền Microsoft Graph `User.Read` (delegated).
+2. Chép `server/.env.example` thành `server/.env`, điền `APP_URL`, `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `OWNER_EMAILS`.
+3. Build và chạy:
+
+```bash
+npm run build
+```
+
+```bash
+NODE_ENV=production npm start
+```
+
+Server phục vụ luôn bản React đã build ở cổng `PORT` (mặc định 3001). Đặt sau HTTPS (reverse proxy) để cookie đăng nhập có cờ `Secure`.
+
+Tìm tin nhắn Teams trong thẻ: đặt `TEAMS_SEARCH=1` và cấp thêm quyền delegated `Chat.Read`, `ChannelMessage.Read.All` (cần admin duyệt). Khi tắt, thẻ chỉ hiện nút mở Teams và sao chép từ khóa.
 
 ## Vai trò theo dự án
 
@@ -32,10 +64,13 @@ Mở http://127.0.0.1:8765/test.html (chủ bảng). Thử vai trò khác bằng
 | Kỹ sư | Kéo và cập nhật thẻ (HOLDING, vấn đề, PDF, người cập nhật) khi thẻ đã ở cột "Đã check ở VN" trở đi; không kéo về "Tạo firstcut" |
 | BIM Designer | Sửa nội dung thẻ và kéo thẻ qua các cột; không tạo, xóa thẻ hay sửa dự án |
 
-Chủ artifact luôn là Quản lý ở mọi dự án và có ô "Xem như" để thử các vai trò khác. Người mới mở bảng bấm "Xin tham gia", quản lý duyệt trong "Thành viên". Người tạo dự án thành Quản lý của dự án đó.
-Quyền được kiểm tra trong trang, database không tự chặn theo vai trò.
+Chủ bảng (email trong `OWNER_EMAILS`) luôn là Quản lý ở mọi dự án và có ô "Xem như" để thử các vai trò khác. Người mới đăng nhập, chọn dự án và bấm "Xin tham gia", quản lý duyệt trong "Thành viên". Người tạo dự án thành Quản lý của dự án đó.
+
+Server bắt buộc đăng nhập cho mọi API và chặn ghi từ trang khác (header `X-PPVC`), nhưng quyền theo vai trò vẫn được kiểm tra trong trang như bản cũ, chưa chặn ở server.
 
 ## Cấu trúc dữ liệu
+
+Mỗi document lưu trong bảng `docs` của SQLite (`col`, `id`, `data` JSON). API: `GET /api/list?col=`, `GET|PUT|PATCH|DELETE /api/doc?path=`, `GET /api/watch?col=` (SSE). `PATCH` gộp object lồng nhau theo từng khóa.
 
 - `projects/<id>`: `{name, code, order, demo, createdAt, members: {<userId>: {role, want, name, t, by, byName}}}`; `role` là `manager` / `engineer` / `designer` / `pending`
 - `modules/<id>`: `{projectId, castNo, name, creator, stage, rev, stages: {<stage>: {who, t, by, back?, skipped?}}, hold, holdSince, holdBy, issue, pdfLink, files: {<assetId>: {name, size, t, who, by}}, stageSince, createdAt, updatedAt, updatedBy}`
@@ -43,14 +78,12 @@ Quyền được kiểm tra trong trang, database không tự chặn theo vai tr
   - thêm `open: {<noteId>: true}` (vấn đề còn mở), `backs: {<logId>: true}` (số lần bị trả về), `lastNote: {text, who, by?, t, id, resolved?}` (hiện trên thẻ; `by` = id người viết, dùng cho lọc "Của tôi"; `resolved` = ghi chú đó đã xử lý, thẻ hiện dấu ✓)
   - `stages.<stage>.skipped: true`: bước thẻ đã nhảy qua, được điền tên sau; `t` lấy theo lần chuyển bước nhảy qua nó
   - Thẻ cũ không có các trường này vẫn đọc bình thường (thiếu = `false`)
-- `modules/<id>/log/<eventId>`: nhật ký hoạt động, mỗi sự kiện một document, chỉ thêm không ghi đè:
+- `modules/<id>/log/<eventId>`: nhật ký hoạt động, mỗi sự kiện một document, chỉ thêm không ghi đè (xóa thẻ thì xóa luôn nhật ký):
   - `move`: `{from, to, back, rev, fromRev, who, by, t, at?}` (`at` = ngày nộp/trả thực tế nếu ghi lùi ngày)
   - `note`: `{text, open, stage, rev, resolvedAt, resolvedBy}`
   - `hold`: `{on, reason, since}`
   - `file`: `{action: add|remove, fid, name, size}` (gỡ PDF chỉ bỏ khỏi thẻ, file vẫn mở và gắn lại được từ nhật ký)
 
-Ô tìm kiếm và bộ lọc trên bảng (HOLDING, Có vấn đề mở, Của tôi, Bị trả về) chỉ lưu trong trình duyệt của từng người (`localStorage`, khóa `ppvc.flt.<projectId>`), không ghi vào database. "Của tôi" khớp theo tên (người tạo, người ở một bước, người viết ghi chú trên thẻ) hoặc theo id tài khoản (`createdBy`, `stages.*.by`, `lastNote.by`).
+File PDF: `POST /api/assets` (tối đa 32 MB, chỉ PDF), mở tại `/api/assets/<id>`; chỉ người tải lên hoặc chủ bảng xóa hẳn được.
 
-"Xuất CSV" lưu các thẻ đang hiện (theo bộ lọc) qua quyền `downloads` của artifact; nút ẩn khi trang không có quyền này.
-
-`stages` và `files` là object lồng nhau nên khi cập nhật chỉ ghi phần thay đổi, hai người sửa hai bước khác nhau không đè nhau.
+Ô tìm kiếm và bộ lọc trên bảng (HOLDING, Có vấn đề mở, Của tôi, Bị trả về) chỉ lưu trong trình duyệt của từng người (`localStorage`, khóa `ppvc.flt.<projectId>`). "Xuất CSV" tải về các thẻ đang hiện theo bộ lọc.

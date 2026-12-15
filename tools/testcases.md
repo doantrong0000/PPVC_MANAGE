@@ -1,6 +1,6 @@
 # PPVC board: test cases
 
-Harness: http://127.0.0.1:8765/test.html (`?as=u_test|u_mgr|u_eng|u_bim|u_new`). Rebuild it with `python tools/build_harness.py` after any source change.
+Chạy thử: `npm run seed` rồi `npm run dev`, mở http://localhost:5173 và chọn người dùng thử (Doan Trong = chủ bảng, Quản lý Minh, Kỹ sư Lan, BIM Huy, Người mới). Các vòng test bên dưới chạy trên bản HTML cũ (harness test.html, đã bỏ).
 Status: PASS / FAIL / BLOCKED / NOT RUN / NOTE (UX or a11y suggestion, not a bug). "R1→R2" shows a change between rounds.
 Round 1: 2026-12-12. Round 2: 2026-12-12, after the developer's fixes (re-ran all fails, regression on every group, risks a–f).
 Round 7: 2026-12-12, phone ⋯ menu, collapsed toolbar, section nav, new issue-view order (section 16).
