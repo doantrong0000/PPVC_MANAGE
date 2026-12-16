@@ -17,16 +17,15 @@ function rock(el, size, duration = 950) {
   ], { duration, easing: 'cubic-bezier(.33,.9,.4,1)', composite: 'add' });
 }
 
-/* the live water (when shown) takes rings where a boat rocks: off both sides of its hull and under its stern */
+/* the live water (when shown) takes one wave per rock, spreading out from the whole hull: column head down to the bottom of its body */
 let rippleSink = null;
 export function setRippleSink(fn) { rippleSink = fn; }
 function ringAt(id, strength) {
-  const cell = rippleSink && document.querySelector('.cell[data-col="' + id + '"]');
-  if (!cell) return;
-  const r = cell.getBoundingClientRect(), mid = (Math.max(r.top, 0) + Math.min(r.bottom, innerHeight)) / 2;
-  rippleSink(r.left - 4, mid, strength * 0.7);
-  rippleSink(r.right + 4, mid, strength * 0.7);
-  rippleSink(r.left + r.width / 2, Math.min(r.bottom, innerHeight - 8), strength);
+  if (!rippleSink) return;
+  const head = document.querySelector('.col-head[data-col="' + id + '"]'), cell = document.querySelector('.cell[data-col="' + id + '"]');
+  if (!head || !cell) return;
+  const a = head.getBoundingClientRect(), b = cell.getBoundingClientRect();
+  rippleSink({ left: Math.min(a.left, b.left), right: Math.max(a.right, b.right), top: a.top, bottom: b.bottom }, strength);
 }
 
 /* a card moved from one boat (column) to another: the one it left rises and rocks, the one it lands in dips under the new load */

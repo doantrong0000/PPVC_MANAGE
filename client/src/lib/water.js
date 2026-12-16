@@ -1,5 +1,5 @@
-/* the water under the boats, drawn live with WebGL instead of a photo: a slow swell, soft caustic light, and rings that spread
-   from a boat each time it rocks. Drawn at reduced resolution (it is all soft gradients), ~30 fps, paused while the tab is hidden;
+/* the water under the boats, drawn live with WebGL instead of a photo: a slow swell, soft caustic light, and one wave that
+   spreads from a boat's rectangular hull each time it rocks. Drawn at reduced resolution (it is all soft gradients), ~30 fps, paused while the tab is hidden;
    with motion off it draws one still frame. */
 
 const VERT = `attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
@@ -9,7 +9,8 @@ precision mediump float;
 uniform vec2 uRes;      // canvas size in CSS px
 uniform float uScale;   // canvas px per CSS px
 uniform float uTime;
-uniform vec4 uRip[12];   // ripple: x, y (CSS px, y up), start time, strength
+uniform vec4 uRipA[6];  // wave from a boat: centre x, y (CSS px, y up), half width, half height
+uniform vec4 uRipB[6];  // start time, strength
 
 float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 /* gradient noise with quintic easing: smooth, no blocky grid look (range about -0.7..0.7) */
@@ -28,16 +29,20 @@ float swell(vec2 p,float t){
        + sin(dot(p,vec2(-.45,.89))*.017+t*.72)*.35
        + sin(dot(p,vec2(.95,-.31))*.029+t*1.05)*.18;
 }
-/* rings spreading from where a boat rocked: a short wave train that widens, fades, and slows */
+/* one wave pushed out by a rocking boat: it leaves the hull with the hull's shape (a rounded rectangle) and grows outward,
+   a single crest with a shallow trough behind it, widening and fading as it travels */
 float rings(vec2 p,float t){
   float v=0.;
-  for(int i=0;i<12;i++){
-    vec4 r=uRip[i];
-    float age=t-r.z;
-    if(r.w<=0.||age<0.||age>4.5)continue;
-    float d=length(p-r.xy);
-    float x=d-age*80.;
-    v+=r.w*sin(x*.13)*exp(-x*x*.0007)*exp(-age*.75)*smoothstep(0.,30.,d);
+  for(int i=0;i<6;i++){
+    vec4 a=uRipA[i]; vec2 b=uRipB[i].xy;
+    float age=t-b.x;
+    if(b.y<=0.||age<0.||age>4.5)continue;
+    vec2 q=abs(p-a.xy)-a.zw+14.;
+    float d=length(max(q,0.))+min(max(q.x,q.y),0.)-14.;   /* distance from the hull's edge, negative under it */
+    float w=11.+age*7.;
+    float x=d-age*70.;
+    float crest=exp(-x*x/(w*w))-.45*exp(-(x+1.6*w)*(x+1.6*w)/(w*w));
+    v+=b.y*crest*exp(-age*.8)*smoothstep(-4.,10.,d);
   }
   return v;
 }
@@ -73,7 +78,7 @@ void main(){
   gl_FragColor=vec4(col,1.);
 }`;
 
-const SCALE = 0.45, FPS = 30, MAX_RIPPLES = 12;
+const SCALE = 0.45, FPS = 30, MAX_RIPPLES = 6;
 
 export function createWater(canvas, { still }) {
   const gl = canvas.getContext('webgl', { antialias: false, alpha: false, preserveDrawingBuffer: false, powerPreference: 'low-power' });
@@ -89,9 +94,9 @@ export function createWater(canvas, { still }) {
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
   const aLoc = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(aLoc); gl.vertexAttribPointer(aLoc, 2, gl.FLOAT, false, 0, 0);
   const U = n => gl.getUniformLocation(prog, n);
-  const uRes = U('uRes'), uScale = U('uScale'), uTime = U('uTime'), uRip = U('uRip');
+  const uRes = U('uRes'), uScale = U('uScale'), uTime = U('uTime'), uRipA = U('uRipA'), uRipB = U('uRipB');
 
-  const rip = new Float32Array(MAX_RIPPLES * 4);
+  const ripA = new Float32Array(MAX_RIPPLES * 4), ripB = new Float32Array(MAX_RIPPLES * 4);
   let next = 0, raf = 0, last = 0, w = 0, hgt = 0;
   const t0 = performance.now();
   const now = () => (performance.now() - t0) / 1000;
@@ -103,7 +108,7 @@ export function createWater(canvas, { still }) {
     if (still()) draw(0);
   }
   function draw(t) {
-    gl.uniform2f(uRes, w, hgt); gl.uniform1f(uScale, SCALE); gl.uniform1f(uTime, t); gl.uniform4fv(uRip, rip);
+    gl.uniform2f(uRes, w, hgt); gl.uniform1f(uScale, SCALE); gl.uniform1f(uTime, t); gl.uniform4fv(uRipA, ripA); gl.uniform4fv(uRipB, ripB);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   function frame(ms) {
@@ -120,10 +125,11 @@ export function createWater(canvas, { still }) {
   document.addEventListener('visibilitychange', vis);
 
   return {
-    /* a ring at (x, y) in viewport px, strength about 0.3–1 */
-    ripple(x, y, strength = 1) {
+    /* one wave out of a boat whose hull is the viewport rectangle {left, top, right, bottom}; strength about 0.3–1 */
+    ripple(rect, strength = 1) {
       if (still()) return;
-      rip.set([x, hgt - y, now(), strength], next * 4);
+      ripA.set([(rect.left + rect.right) / 2, hgt - (rect.top + rect.bottom) / 2, (rect.right - rect.left) / 2, (rect.bottom - rect.top) / 2], next * 4);
+      ripB.set([now(), strength, 0, 0], next * 4);
       next = (next + 1) % MAX_RIPPLES;
     },
     /* motion switched on or off */

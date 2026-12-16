@@ -41,7 +41,8 @@ function Water() {
     const still = () => document.documentElement.dataset.motion === 'off';
     api.current = createWater(ref.current, { still });
     if (!api.current) return; // no WebGL: the CSS gradient stays
-    ref.current.dataset.ready = '1';    setRippleSink((x, y, s) => api.current.ripple(x, y, s));
+    ref.current.dataset.ready = '1';
+    setRippleSink((rect, s) => api.current.ripple(rect, s));
     return () => { setRippleSink(null); api.current.destroy(); api.current = null; };
   }, []);
   useEffect(() => { if (api.current) api.current.refresh(); }, [S.motion]);

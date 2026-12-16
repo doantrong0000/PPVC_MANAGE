@@ -130,7 +130,7 @@ export function Board() {
               const all = mods.filter(m => m.stage === s.id).length, n = nOf[s.id] || 0, hold = shown.filter(m => m.stage === s.id && m.hold).length;
               return (
                 <div key={'h' + s.id} className={'col-head cat-' + s.cat + (mini(s) ? ' min' : '')} data-col={s.id} style={{ '--i': i }} {...dropProps(s.id)}>
-                  <div className="ch-row"><span>{s.name}</span><span className="ch-count" title={match ? n + ' khớp lọc / ' + all + ' thẻ' : undefined}>{match ? n + '/' + all : n}</span></div>
+                  <div className="ch-row"><span>{s.name}</span><span className="ch-count" title={match ? n + ' khớp lọc / ' + all + ' thẻ' : undefined}>({match ? n + '/' + all : n})</span></div>
                   <div className="ch-sub"><span className={'loz cat-' + s.cat}>{s.rev == null ? 'Done' : 'Rev ' + s.rev}</span>{!!hold && <span className="flagn">{hold} holding</span>}</div>
                 </div>
               );
