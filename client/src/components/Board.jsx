@@ -5,6 +5,7 @@ import {
   S, useStore, roleIn, canWork, canMove, projMods, matcher, filterOn, setFilterQ, toggleChip, clearFilter, exportCsv, openIssue, moveTo, defaultWho,
 } from '../store.js';
 import { Avatar, Icon } from './ui.jsx';
+import { land } from '../lib/bob.js';
 
 const CHIP_LABELS = [['hold', 'HOLDING'], ['open', 'Có vấn đề mở'], ['mine', 'Của tôi'], ['back', 'Bị trả về']];
 
@@ -71,12 +72,15 @@ const drag = { id: null };
 
 function Card({ m }) {
   const [dragging, setDragging] = useState(false);
+  const ref = useRef(null);
+  /* a card that just changed boat splashes down into its new column */
+  useEffect(() => { land(ref.current, m.id); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const d = daysIn(m), busy = S.busy.has(m.id), files = fileList(m).length + (m.pdfLink ? 1 : 0), w = lastWho(m);
   const can = canWork(m) && !busy;
   const open = countOn(m.open), backs = countOn(m.backs);
   const note = m.lastNote && m.lastNote.text;
   return (
-    <div className={'card' + (m.hold ? ' hold' : '') + (m.stage === 'finish' ? ' done' : '') + (busy ? ' busy' : '') + (dragging ? ' dragging' : '')}
+    <div ref={ref} className={'card' + (m.hold ? ' hold' : '') + (m.stage === 'finish' ? ' done' : '') + (busy ? ' busy' : '') + (dragging ? ' dragging' : '')}
       role="button" tabIndex={0} data-key={'c:' + m.id} aria-busy={busy ? 'true' : undefined} draggable={can ? 'true' : undefined}
       aria-label={cardLabel(m, files)} title={(m.creator ? 'Tạo: ' + m.creator : '') + (w ? (m.creator ? ' · ' : '') + 'Cập nhật: ' + w : '')}
       onClick={() => openIssue(m.id)}

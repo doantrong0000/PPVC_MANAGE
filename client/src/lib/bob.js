@@ -2,7 +2,10 @@
    Added on top of whatever it is already doing (the columns' slow float), so nothing jumps. Off when motion is off (<html data-motion>). */
 const SMALL = '.btn,.chip,.pitem,.icon-btn,.status-btn,.side-add,.bg-swatch,.tabs button';
 
-function rock(el, size) {
+const still = () => document.documentElement.dataset.motion === 'off';
+
+/* size scales the swing; a negative size starts upward (a boat that just got lighter) */
+function rock(el, size, duration = 950) {
   const y = 3 * size, r = 1.2 * size;
   el.animate([
     { transform: 'translateY(0) rotate(0deg)' },
@@ -11,12 +14,35 @@ function rock(el, size) {
     { transform: `translateY(${y * 0.45}px) rotate(${-r * 0.4}deg)`, offset: 0.54 },
     { transform: `translateY(${-y * 0.2}px) rotate(${r * 0.18}deg)`, offset: 0.74 },
     { transform: 'translateY(0) rotate(0deg)' },
-  ], { duration: 950, easing: 'cubic-bezier(.33,.9,.4,1)', composite: 'add' });
+  ], { duration, easing: 'cubic-bezier(.33,.9,.4,1)', composite: 'add' });
+}
+
+/* a card moved from one boat (column) to another: the one it left rises and rocks, the one it lands in dips under the new load */
+export function rockBoats(from, to) {
+  if (still()) return;
+  const col = id => document.querySelectorAll('[data-col="' + id + '"]');
+  col(from).forEach(el => rock(el, -0.9, 1400));
+  col(to).forEach(el => rock(el, 1.6, 1600));
+}
+/* cards that just changed boat, so each lands with a small splash when it appears in its new column */
+const landing = new Map();
+export function markLanding(id) { landing.set(id, Date.now()); }
+export function land(el, id) {
+  const t = landing.get(id); if (!t) return;
+  landing.delete(id);
+  if (still() || Date.now() - t > 4000 || !el) return;
+  el.animate([
+    { transform: 'translateY(-14px) rotate(-2deg)', opacity: 0.4 },
+    { transform: 'translateY(4px) rotate(1.2deg)', opacity: 1, offset: 0.35 },
+    { transform: 'translateY(-2px) rotate(-.6deg)', offset: 0.6 },
+    { transform: 'translateY(1px) rotate(.25deg)', offset: 0.8 },
+    { transform: 'none', opacity: 1 },
+  ], { duration: 900, easing: 'cubic-bezier(.33,.9,.4,1)' });
 }
 
 export function installBob() {
   document.addEventListener('pointerdown', e => {
-    if (document.documentElement.dataset.motion === 'off' || e.button > 0) return;
+    if (still() || e.button > 0) return;
     const t = e.target instanceof Element ? e.target : null; if (!t) return;
     const card = t.closest('.card');
     if (card) { rock(card, 1); return; }

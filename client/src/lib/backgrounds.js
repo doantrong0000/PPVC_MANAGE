@@ -1,6 +1,8 @@
 /* preset backgrounds the person picks from; everything but "plain" turns the board into glass panels floating over it */
+/* the first one is what everyone starts with; wave = colour of the waves along the bottom */
 export const BACKGROUNDS = [
-  { id: 'plain', name: 'Mặc định', css: '' },
+  { id: 'sea', name: 'Biển nhạt', wave: '#0284c7', css: 'radial-gradient(110% 70% at 85% -10%,#ffffffcc 0%,transparent 55%),radial-gradient(90% 60% at 0% 100%,#7dd3fc80 0%,transparent 60%),linear-gradient(180deg,#f0f9ff 0%,#dbeafe 45%,#bae6fd 100%)' },
+  { id: 'plain', name: 'Trơn', css: '' },
   { id: 'ocean', name: 'Biển', css: 'radial-gradient(120% 80% at 80% 0%,#7dd3fc55 0%,transparent 60%),linear-gradient(165deg,#0ea5e9 0%,#2563eb 45%,#1e3a8a 100%)' },
   { id: 'lagoon', name: 'Đầm phá', css: 'radial-gradient(90% 70% at 15% 10%,#ccfbf1 0%,transparent 60%),linear-gradient(160deg,#5eead4 0%,#22d3ee 50%,#0e7490 100%)' },
   { id: 'sunset', name: 'Hoàng hôn', css: 'radial-gradient(80% 60% at 70% 15%,#fde68a88 0%,transparent 60%),linear-gradient(170deg,#fb923c 0%,#ec4899 50%,#6d28d9 100%)' },
@@ -26,6 +28,6 @@ export const deviceReducesMotion = () => reduce.matches;
 /* the chosen background goes on <html> (data-bg + --app-bg), so the CSS switches the whole page to floating glass */
 export function applyBackground(id) {
   const b = bgOf(id), root = document.documentElement;
-  if (b.css) { root.dataset.bg = b.id; root.style.setProperty('--app-bg', b.css); }
-  else { delete root.dataset.bg; root.style.removeProperty('--app-bg'); }
+  if (b.css) { root.dataset.bg = b.id; root.style.setProperty('--app-bg', b.css); root.style.setProperty('--wave', b.wave || '#ffffff'); }
+  else { delete root.dataset.bg; root.style.removeProperty('--app-bg'); root.style.removeProperty('--wave'); }
 }

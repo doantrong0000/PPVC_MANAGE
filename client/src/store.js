@@ -4,6 +4,7 @@ import { STAGES, SIDX, ROLES, ENG_FROM, FIELD, SAVE_DELAY, BUSY_MS, CHECK_MS, MA
 import { normStage, stageOf, revFor, normCast, castKey, natural, fold, countOn, fileList, stepOf, fmtDT, sleep, LS, pad2, boardCsv } from './lib/util.js';
 import { db, auth, assets, saveFile, setAuthLostHandler } from './lib/backend.js';
 import { applyBackground, applyMotion, bgOf } from './lib/backgrounds.js';
+import { rockBoats, markLanding } from './lib/bob.js';
 
 export const S = {
   auth: { state: 'loading', mode: null, devUsers: [], error: null },
@@ -12,7 +13,7 @@ export const S = {
   online: navigator.onLine !== false, stale: false, pendTotal: 0, pendSlow: false,
   pend: new Map(), saveErr: new Set(), saved: new Set(), busy: new Set(),
   pid: LS.get('pid'), wantPid: null, pseq: 0, deleting: 0, syncMsg: null, open: null, seenUpd: null, uploading: 0,
-  asRole: LS.get('asRole') || '', bg: LS.get('bg') || 'plain', motion: LS.get('motion') || 'auto',
+  asRole: LS.get('asRole') || '', bg: LS.get('bg') || 'sea', motion: LS.get('motion') || 'auto',
   filter: { pid: null, q: '', c: new Set() },
   toast: null, lost: [],
   /* the open card: what its text inputs show, which one has focus, edits held by a conflict */
@@ -689,6 +690,18 @@ export function copyText(txt, el) {
 
 /* ---------- data ---------- */
 let unsubs = [];
+/* cards of the shown project that changed column since the last snapshot (moved here, by undo, or by someone else):
+   both boats rock and the card lands in its new one; a big batch (an import) is left still */
+function sailMoves(before) {
+  const moves = [];
+  S.modules.forEach((m, id) => {
+    const o = before.get(id);
+    if (o && m.projectId === S.pid && normStage(o.stage) !== normStage(m.stage)) moves.push([id, normStage(o.stage), normStage(m.stage)]);
+  });
+  if (!moves.length || moves.length > 6) return;
+  moves.forEach(([id]) => markLanding(id));
+  setTimeout(() => moves.forEach(([, from, to]) => rockBoats(from, to)), 0);
+}
 function subscribe() {
   const timer = setTimeout(() => { if (!(S.ready.p && S.ready.m) && S.dbState === 'loading') { S.dbState = 'slow'; schedule(); } }, 10000);
   const done = () => { if (S.ready.p && S.ready.m && S.dbState !== 'error') { clearTimeout(timer); S.dbState = 'ok'; } };
@@ -700,7 +713,12 @@ function subscribe() {
   };
   unsubs = [
     db.collection('projects').onSnapshot(snap => { S.projects = new Map(snap.docs.map(d => [d.id, d.data()])); if (!snap.metadata.fromCache) { S.pseq++; if (S.ready.m) pruneKeys(); } onSnap('p', snap); }, fail),
-    db.collection('modules').onSnapshot(snap => { S.modules = new Map(snap.docs.map(d => [d.id, d.data()])); if (!snap.metadata.fromCache && S.ready.p) pruneKeys(); onSnap('m', snap); syncIssue(false); }, fail),
+    db.collection('modules').onSnapshot(snap => {
+      const before = S.modules;
+      S.modules = new Map(snap.docs.map(d => [d.id, d.data()]));
+      if (S.ready.m) sailMoves(before);
+      if (!snap.metadata.fromCache && S.ready.p) pruneKeys(); onSnap('m', snap); syncIssue(false);
+    }, fail),
   ];
 }
 
