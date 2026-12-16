@@ -36,7 +36,7 @@ npm run dev
 
 Mở http://localhost:5173. Server chạy ở cổng 3001, Vite chuyển `/api` và `/auth` sang đó.
 
-Khi chưa cấu hình Microsoft 365, trang đăng nhập cho chọn người dùng thử: Doan Trong (chủ bảng), Quản lý Minh, Kỹ sư Lan, BIM Huy, Người mới. Chế độ này bị chặn khi `NODE_ENV=production`.
+Khi chưa cấu hình Microsoft 365, trang đăng nhập cho chọn người dùng thử: Doan Trong (chủ bảng), Manager Minh, Engineer Lan, BIM Huy, New User. Chế độ này bị chặn khi `NODE_ENV=production`.
 
 ## Chạy thật
 

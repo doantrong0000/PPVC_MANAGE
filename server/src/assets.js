@@ -22,7 +22,7 @@ const upload = multer({
   limits: { fileSize: config.maxUpload, files: 1 },
   fileFilter: (req, file, cb) => {
     const ok = file.mimetype === 'application/pdf' || /\.pdf$/i.test(file.originalname);
-    cb(ok ? null : new ApiError(415, 'unsupported_type', 'Chỉ nhận file PDF.'), ok);
+    cb(ok ? null : new ApiError(415, 'unsupported_type', 'Only PDF files are accepted.'), ok);
   },
 });
 
@@ -31,7 +31,7 @@ export const assetsRouter = express.Router();
 assetsRouter.post('/assets', (req, res, next) => {
   upload.single('file')(req, res, err => {
     if (err) {
-      if (err.code === 'LIMIT_FILE_SIZE') return next(new ApiError(413, 'too_large', 'File lớn hơn 32 MB.'));
+      if (err.code === 'LIMIT_FILE_SIZE') return next(new ApiError(413, 'too_large', 'The file is larger than 32 MB.'));
       return next(err);
     }
     if (!req.file) return next(new ApiError(400, 'invalid_argument', 'no file'));
@@ -39,7 +39,7 @@ assetsRouter.post('/assets', (req, res, next) => {
     /* the PDF magic bytes, so a renamed file of another kind is refused */
     const head = Buffer.alloc(5);
     const fd = fs.openSync(f.path, 'r'); fs.readSync(fd, head, 0, 5, 0); fs.closeSync(fd);
-    if (head.toString('latin1') !== '%PDF-') { fs.rmSync(f.path, { force: true }); return next(new ApiError(415, 'unsupported_type', 'File không phải PDF.')); }
+    if (head.toString('latin1') !== '%PDF-') { fs.rmSync(f.path, { force: true }); return next(new ApiError(415, 'unsupported_type', 'The file is not a PDF.')); }
     /* multer decodes the multipart filename as latin1 */
     const name = Buffer.from(f.originalname, 'latin1').toString('utf8').slice(0, 200);
     qAdd.run(f.filename, name, f.size, 'application/pdf', req.user.id, Date.now());

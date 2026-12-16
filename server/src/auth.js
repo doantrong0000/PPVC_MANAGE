@@ -13,11 +13,11 @@ export const TEAMS_SCOPES = ['Chat.Read', 'ChannelMessage.Read.All'];
 /* test users for dev login (same ids as the old harness: ?as=u_mgr …); u_test is the board owner */
 export const DEV_USERS = {
   u_test: { name: 'Doan Trong', email: 'owner@dev.local' },
-  u_mgr: { name: 'Quản lý Minh', email: 'mgr@dev.local' },
-  u_eng: { name: 'Kỹ sư Lan', email: 'eng@dev.local' },
+  u_mgr: { name: 'Manager Minh', email: 'mgr@dev.local' },
+  u_eng: { name: 'Engineer Lan', email: 'eng@dev.local' },
   u_bim: { name: 'BIM Huy', email: 'bim@dev.local' },
-  u_new: { name: 'Người mới', email: 'new@dev.local' },
-  u_req: { name: 'Kỹ sư Tâm', email: 'req@dev.local' },
+  u_new: { name: 'New User', email: 'new@dev.local' },
+  u_req: { name: 'Engineer Tam', email: 'req@dev.local' },
 };
 
 const qUser = db.prepare('SELECT id, email, name FROM users WHERE id = ?');
@@ -128,7 +128,7 @@ authRouter.get('/auth/callback', async (req, res, next) => {
     const { code, state, error, error_description: desc } = req.query;
     if (error) return res.redirect('/?login_error=' + encodeURIComponent(String(desc || error).slice(0, 200)));
     const p = state && pending.get(String(state));
-    if (!p || !code) return res.redirect('/?login_error=' + encodeURIComponent('Phiên đăng nhập đã hết hạn, thử lại.'));
+    if (!p || !code) return res.redirect('/?login_error=' + encodeURIComponent('The sign-in attempt expired. Please try again.'));
     pending.delete(String(state));
     const r = await cca.acquireTokenByCode({ code: String(code), scopes: loginScopes(), redirectUri, codeVerifier: p.verifier });
     const claims = r.idTokenClaims || {};

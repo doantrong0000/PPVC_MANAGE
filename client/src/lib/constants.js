@@ -1,7 +1,7 @@
 /* the PPVC workflow, in order; rev = the revision a module carries while in that column (null: keep the current one); cat = status colour */
 export const STAGES = [
-  { id: 'firstcut', name: 'Tạo firstcut', rev: '0', cat: 'grey' },
-  { id: 'checkvn', name: 'Đã check ở VN', rev: '0', cat: 'blue' },
+  { id: 'firstcut', name: 'Firstcut', rev: '0', cat: 'grey' },
+  { id: 'checkvn', name: 'Checked in VN', rev: '0', cat: 'blue' },
   { id: 'updated', name: 'Updated', rev: '0', cat: 'blue' },
   { id: 'engcheck', name: 'Sent to engineer check', rev: '0', cat: 'blue' },
   { id: 'sent0', name: 'Send out', rev: '0', cat: 'blue' },
@@ -17,18 +17,18 @@ export const DAY = 864e5, SAVE_DELAY = 800, BUSY_MS = 700, ARM_MS = 600, MAX_BAT
 
 /* per-project roles, kept in projects/<id>.members[<user id>] = {role, name, want, t, by, byName} */
 export const ROLES = {
-  manager: { name: 'Quản lý', cat: 'blue', desc: 'Tạo, xóa thẻ, kéo mọi cột, sửa dự án và phân quyền thành viên.' },
-  engineer: { name: 'Kỹ sư', cat: 'green', desc: 'Kéo và cập nhật thẻ (HOLDING, vấn đề, PDF, người cập nhật) từ cột “Đã check ở VN” trở đi.' },
-  designer: { name: 'BIM Designer', cat: 'purple', desc: 'Sửa nội dung thẻ và kéo thẻ qua các cột. Không tạo, xóa thẻ hay sửa dự án.' },
+  manager: { name: 'Manager', cat: 'blue', desc: 'Creates and deletes cards, moves cards in any column, edits the project and assigns member roles.' },
+  engineer: { name: 'Engineer', cat: 'green', desc: 'Moves and updates cards (HOLDING, issue, PDFs, who updated) from “Checked in VN” onward.' },
+  designer: { name: 'BIM Designer', cat: 'purple', desc: 'Edits cards and moves them between columns. Cannot create or delete cards or edit the project.' },
 };
 export const ROLE_ORDER = ['manager', 'engineer', 'designer'];
 export const ENG_FROM = SIDX.checkvn;
 
 /* text fields of the open card: [label, autosave while typing] */
 export const FIELD = {
-  issue: ['Đang treo ở đâu', true],
-  name: ['Tên', true],
-  creator: ['Người tạo firstcut', true],
-  pdfLink: ['Link PDF', true],
-  castNo: ['Mã đúc', false],
+  issue: ['Where it is stuck', true],
+  name: ['Name', true],
+  creator: ['Firstcut by', true],
+  pdfLink: ['PDF link', true],
+  castNo: ['Cast no.', false],
 };

@@ -16,13 +16,13 @@ function Login() {
     <div className="login">
       <div className="empty">
         <Icon name="logo" />
-        <h2>Bảng theo dõi PPVC</h2>
-        {a.state === 'loading' ? <p>Đang kiểm tra tài khoản…</p> : <>
-          <p>Đăng nhập để xem và cập nhật thẻ PPVC.</p>
+        <h2>PPVC Tracking Board</h2>
+        {a.state === 'loading' ? <p>Checking your account…</p> : <>
+          <p>Sign in to view and update PPVC cards.</p>
           {!!a.error && <p className="login-err" role="alert">{a.error}</p>}
-          {a.mode === 'microsoft' && <a className="btn primary" href="/auth/login">Đăng nhập bằng Microsoft 365</a>}
+          {a.mode === 'microsoft' && <a className="btn primary" href="/auth/login">Sign in with Microsoft 365</a>}
           {a.mode === 'dev' && <>
-            <p className="login-dev">Chế độ thử trên máy (chưa cấu hình Microsoft 365). Chọn người dùng thử:</p>
+            <p className="login-dev">Local test mode (Microsoft 365 is not set up). Pick a test user:</p>
             <div className="login-users">
               {a.devUsers.map(u => <button key={u.id} className="btn" type="button" onClick={() => signInDev(u.id)}>{u.name}</button>)}
             </div>
@@ -70,7 +70,7 @@ function Main() {
   useStore();
   const p = S.pid ? S.projects.get(S.pid) : null;
   return (
-    <main className="main" aria-label="Thẻ PPVC">
+    <main className="main" aria-label="PPVC cards">
       {/* title, banner and search ride together on one panel, so they stay readable over any background */}
       <div className="deck">
         <ProjectHead />

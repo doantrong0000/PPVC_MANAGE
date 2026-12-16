@@ -15,7 +15,7 @@ export const castKey = v => { v = normCast(v); return /^\d+$/.test(v) ? v.replac
 export function fmtDT(ms) { if (!Number.isFinite(ms)) return ''; const d = new Date(ms); return pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + '/' + String(d.getFullYear()).slice(2) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
 export function fmtFull(ms) { if (!Number.isFinite(ms)) return ''; const d = new Date(ms); return pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
 export const daysIn = m => m.stageSince ? Math.max(0, Math.floor((Date.now() - m.stageSince) / DAY)) : 0;
-export const ageText = d => d ? d + ' ngày' : 'hôm nay';
+export const ageText = d => d ? d + (d === 1 ? ' day' : ' days') : 'today';
 export function fmtSize(b) { return b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
 export function initials(s) {
   const parts = String(s || '').trim().split(/[\s\-_.·/]+/).filter(Boolean);
@@ -42,10 +42,10 @@ export const LS = {
 /* every field quoted; a value starting with = + - @ (or tab/CR) gets a leading ' so a spreadsheet shows it as text, never runs it as a formula */
 function csvCell(v) { let s = v == null ? '' : String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }
 export function boardCsv(mods) {
-  const head = ['Mã đúc', 'Tên', 'Tình trạng', 'Rev', 'HOLDING', 'Đang treo ở đâu', 'Vấn đề mở', 'Số lần trả về', 'Người tạo firstcut'];
-  STAGES.forEach(s => head.push(s.name + ' – người', s.name + ' – ngày')); head.push('Cập nhật lần cuối');
+  const head = ['Cast no.', 'Name', 'Status', 'Rev', 'HOLDING', 'Where it is stuck', 'Open issues', 'Times returned', 'Firstcut by'];
+  STAGES.forEach(s => head.push(s.name + ' – by', s.name + ' – date')); head.push('Last updated');
   const rows = mods.slice().sort((a, b) => (SIDX[a.stage] - SIDX[b.stage]) || cardCmp(a, b)).map(m => {
-    const r = [m.castNo || '', m.name || '', stageOf(m.stage).name, m.rev || '0', m.hold ? 'Có' : 'Không', m.issue || '', countOn(m.open), countOn(m.backs), m.creator || ''];
+    const r = [m.castNo || '', m.name || '', stageOf(m.stage).name, m.rev || '0', m.hold ? 'Yes' : 'No', m.issue || '', countOn(m.open), countOn(m.backs), m.creator || ''];
     STAGES.forEach(s => { const st = stepOf(m, s.id); r.push(st ? st.who || '' : '', st && st.t ? fmtFull(st.t) : ''); });
     r.push(fmtFull(m.updatedAt)); return r;
   });

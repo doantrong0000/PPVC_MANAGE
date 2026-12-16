@@ -48,7 +48,7 @@ export function roleIn(pid) {
   const x = memberOf(pid, S.me); return x && ROLES[x.role] ? x.role : null;
 }
 export const isMgr = pid => roleIn(pid) === 'manager';
-/* move a card: managers and designers anywhere; engineers only once the card has reached "Đã check ở VN", and never back to firstcut */
+/* move a card: managers and designers anywhere; engineers only once the card has reached "Checked in VN", and never back to firstcut */
 export function canMove(m, to) {
   const r = roleIn(m.projectId);
   if (r === 'manager' || r === 'designer') return true;
@@ -68,8 +68,8 @@ export function canAddProject() {
 export function permNote(m) {
   if (!canEdit()) return '';
   const r = roleIn(m.projectId);
-  if (!r) return 'Bạn chưa có vai trò trong dự án này nên chỉ xem được thẻ.';
-  if (r === 'engineer' && !canWork(m)) return 'Thẻ đang ở bước “Tạo firstcut”. Kỹ sư cập nhật và kéo thẻ từ bước “Đã check ở VN” trở đi; bạn vẫn ghi chú được ở mục Hoạt động.';
+  if (!r) return 'You have no role in this project, so you can only view cards.';
+  if (r === 'engineer' && !canWork(m)) return 'This card is at “Firstcut”. Engineers update and move cards from “Checked in VN” onward; you can still add notes under Activity.';
   return '';
 }
 
@@ -100,7 +100,7 @@ export function setBackground(id) {
   auth.savePrefs({ bg: id }).catch(e => {
     if (S.bg !== id) return;
     S.bg = prev; applyBackground(prev); LS.set('bg', prev); schedule();
-    toast('Chưa lưu được hình nền (' + ((e && e.code) || 'lỗi') + '). Thử lại sau.');
+    toast('Could not save the background (' + ((e && e.code) || 'error') + '). Try again later.');
   });
 }
 export function setMotion(v) {
@@ -110,7 +110,7 @@ export function setMotion(v) {
   auth.savePrefs({ motion: v }).catch(e => {
     if (S.motion !== v) return;
     S.motion = prev; applyMotion(prev); LS.set('motion', prev); schedule();
-    toast('Chưa lưu được cài đặt chuyển động (' + ((e && e.code) || 'lỗi') + '). Thử lại sau.');
+    toast('Could not save the motion setting (' + ((e && e.code) || 'error') + '). Try again later.');
   });
 }
 export function setAsRole(v) { S.asRole = ROLES[v] || v === 'none' ? v : ''; LS.set('asRole', S.asRole); schedule(); }
@@ -154,7 +154,7 @@ export function exportCsv() {
   const match = matcher(), mods = projMods(S.pid).filter(m => !match || match(m)), d = new Date();
   const name = 'PPVC_' + (String(p.code || p.name || 'du-an').normalize('NFD').replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '') || 'du-an') + '_' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '.csv';
   saveFile(name, new Blob([boardCsv(mods)], { type: 'text/csv;charset=utf-8' }));
-  softToast('Đã xuất ' + mods.length + ' thẻ ra ' + name + '.');
+  softToast('Exported ' + mods.length + (mods.length === 1 ? ' card' : ' cards') + ' to ' + name + '.');
 }
 
 /* ---------- writes ---------- */
@@ -215,38 +215,38 @@ function busy(id, p) {
 function onWriteErr(e) {
   const code = e && e.code;
   if (code === 'gone' || code === 'unauthenticated') return;
-  if (code === 'timeout') { toast('Máy chủ không phản hồi nên thay đổi chưa được lưu. Kiểm tra mạng rồi thử lại.'); return; }
-  if (code === 'too_large') { toast('Nội dung quá lớn nên chưa lưu được. Rút gọn rồi thử lại.'); return; }
-  if (code === 'unavailable') { toast('Mất kết nối tới máy chủ nên thay đổi chưa được lưu. Thử lại sau.'); return; }
-  toast('Chưa lưu được thay đổi (' + (code || 'lỗi') + '). Thử lại sau.');
+  if (code === 'timeout') { toast('The server did not respond, so your change was not saved. Check your connection and try again.'); return; }
+  if (code === 'too_large') { toast('That is too large to save. Shorten it and try again.'); return; }
+  if (code === 'unavailable') { toast('Lost the connection to the server, so your change was not saved. Try again later.'); return; }
+  toast('Could not save your change (' + (code || 'error') + '). Try again later.');
 }
 
 export function moveTo(id, to) {
   const m = S.modules.get(id); if (!m || S.busy.has(id)) return;
   const from = normStage(m.stage); if (from === to) return;
-  if (!canMove(m, to)) { toast(roleIn(m.projectId) === 'engineer' ? 'Kỹ sư chỉ kéo thẻ từ cột “Đã check ở VN” trở đi.' : 'Vai trò của bạn không kéo được thẻ này.'); return; }
+  if (!canMove(m, to)) { toast(roleIn(m.projectId) === 'engineer' ? 'Engineers can only move cards from “Checked in VN” onward.' : 'Your role cannot move this card.'); return; }
   const now = Date.now(), who = defaultWho(), back = SIDX[to] < SIDX[from], rev = revFor(to, m.rev), lref = logCol(id).doc();
   const old = stepOf(m, to);
   const prev = { stage: from, stageSince: m.stageSince || now, rev: m.rev || '0', entry: old ? Object.assign({ who: '', t: null, by: null, back: null }, old) : null };
   /* sending a card back hands that step to whoever redoes it: its name starts empty instead of naming the person who sent it back */
   const patch = { stage: to, stageSince: now, rev, updatedAt: now, stages: { [to]: back ? { who: '', t: now, by: S.me || null, back: true } : { who, t: now, by: S.me || null, back: null } } };
   if (back) patch.backs = { [lref.id]: true };
-  const code = m.castNo || 'Thẻ';
+  const code = m.castNo || 'Card';
   busy(id, write(id, patch)).then(ok => {
     if (!ok) return;
     logAdd(id, { type: 'move', from, to, back, rev, fromRev: m.rev || '0', t: now }, lref);
-    toast(code + (back ? ' ↩ trả về ' : ' → ') + stageOf(to).name + (who ? ' · ' + who : ''), { label: 'Hoàn tác', fn: () => undoMove(id, prev, to, now, lref.id) });
+    toast(code + (back ? ' ↩ sent back to ' : ' → ') + stageOf(to).name + (who ? ' · ' + who : ''), { label: 'Undo', fn: () => undoMove(id, prev, to, now, lref.id) });
   });
 }
 function undoMove(id, prev, to, stamp, lid) {
   const m = S.modules.get(id); if (!m || S.busy.has(id)) return;
   /* compare the move itself, so a note or field saved since does not block undo */
-  if (normStage(m.stage) !== to || m.stageSince !== stamp) { toast('Thẻ đã được chuyển tiếp sau đó, không hoàn tác được.'); return; }
+  if (normStage(m.stage) !== to || m.stageSince !== stamp) { toast('The card has been moved again since, so this cannot be undone.'); return; }
   if (!canMove(m, prev.stage)) return;
   busy(id, write(id, { stage: prev.stage, stageSince: prev.stageSince, rev: prev.rev, updatedAt: Date.now(), stages: { [to]: prev.entry }, backs: { [lid]: null } })).then(ok => {
     if (!ok) return;
     logDelete(id, lid);
-    toast('Đã hoàn tác ' + (m.castNo || 'thẻ') + '.');
+    toast('Undid the move of ' + (m.castNo || 'the card') + '.');
   });
 }
 /* the hold log entry this viewer just wrote with no reason yet: the issue typed next (the flow the toast asks for) fills it in */
@@ -265,7 +265,7 @@ export function setHold(id, on) {
     if (!ok) return;
     if (on) holdLog.set(id, { lid: lref.id, since: now, auto: !reason }); else holdLog.delete(id);
     logAdd(id, { type: 'hold', on, reason, since: on ? null : (m.holdSince || null), stage: normStage(m.stage), rev: m.rev || '0' }, lref);
-    toast((m.castNo || 'Thẻ') + (on ? (reason ? ' đang HOLDING.' : ' đang HOLDING. Ghi rõ vấn đề và đang treo ở đâu.') : ' đã bỏ HOLDING.'));
+    toast((m.castNo || 'Card') + (on ? (reason ? ' is on HOLDING.' : ' is on HOLDING. Describe the problem and where it is stuck.') : ' is off HOLDING.'));
     if (on && S.open === id && !reason) { const el = document.getElementById('iIssue'); if (el) el.focus(); }
   });
 }
@@ -297,15 +297,15 @@ export function saveField(f, v, id, deb) {
   id = id || S.open; const m = S.modules.get(id);
   if (!m) return null;
   if (!((f === 'issue' || f === 'pdfLink') ? canWork(m) : canIdent(m))) {
-    if (v && v !== storedOf(id, f)) { lostToast('Ô “' + FIELD[f][0] + '” chưa được lưu vì bạn không còn quyền sửa thẻ này.', v); S.saved.delete(id); }
+    if (v && v !== storedOf(id, f)) { lostToast('“' + FIELD[f][0] + '” was not saved because you can no longer edit this card.', v); S.saved.delete(id); }
     if (S.open === id) { S.fields[f] = storedOf(id, f); S.conflicts.delete(f); }
     schedule(); return null;
   }
   if (f === 'castNo') {
     v = normCast(v);
-    if (!v) { toast('Mã đúc không được để trống.'); if (S.open === id) { S.fields.castNo = m.castNo || ''; emit('issue'); } return null; }
+    if (!v) { toast('Cast no. cannot be empty.'); if (S.open === id) { S.fields.castNo = m.castNo || ''; emit('issue'); } return null; }
     const dup = [...S.modules].some(([oid, o]) => oid !== id && o.projectId === m.projectId && castKey(o.castNo) === castKey(v));
-    if (dup) { toast('Mã đúc ' + v + ' đã có trong dự án này.'); if (S.open === id) { S.fields.castNo = m.castNo || ''; emit('issue'); } return null; }
+    if (dup) { toast('Cast no. ' + v + ' already exists in this project.'); if (S.open === id) { S.fields.castNo = m.castNo || ''; emit('issue'); } return null; }
     if (S.open === id) { S.fields.castNo = v; emit('issue'); }
   }
   const stored = m[f] == null ? '' : String(m[f]);
@@ -326,7 +326,7 @@ export function saveWho(sid, v, id) {
   const m = S.modules.get(id); if (!m) return null;
   const cur = stepOf(m, sid);
   if (!(sid === 'firstcut' ? canIdent(m) : canWork(m))) {
-    if (v && v !== ((cur && cur.who) || '')) { lostToast('Tên người cập nhật bước “' + stageOf(sid).name + '” chưa được lưu vì bạn không còn quyền sửa thẻ này.', v); S.saved.delete(id); }
+    if (v && v !== ((cur && cur.who) || '')) { lostToast('The name for step “' + stageOf(sid).name + '” was not saved because you can no longer edit this card.', v); S.saved.delete(id); }
     schedule(); return null;
   }
   if (v && !S.myName) LS.set('who', v);
@@ -408,7 +408,7 @@ export function closeIssue(force) {
     if (S.conflicts.size) {
       schedule();
       requestAnimationFrame(() => { const c = document.getElementById('iConflict'); if (c) { c.scrollIntoView({ block: 'nearest' }); const b = c.querySelector('button'); if (b) b.focus(); } });
-      toast(S.conflicts.size > 1 ? 'Có ' + S.conflicts.size + ' ô bị sửa trùng. Chọn giữ bản nào cho từng ô trước khi đóng thẻ.' : 'Chọn giữ bản nào trước khi đóng thẻ.');
+      toast(S.conflicts.size > 1 ? S.conflicts.size + ' fields were edited by someone else too. Choose which version to keep for each before closing the card.' : 'Choose which version to keep before closing the card.');
       return;
     }
     if (issueTyped) holdReason(S.open, S.fields.issue.trim());
@@ -416,7 +416,7 @@ export function closeIssue(force) {
   unsubscribeLog();
   S.open = null; S.focusField = null;
   schedule();
-  /* back to the card that was opened; if it is gone (deleted), to "＋ Tạo" or the first card */
+  /* back to the card that was opened; if it is gone (deleted), to "＋ Create" or the first card */
   requestAnimationFrame(() => {
     const el = (lastFocus && document.querySelector('[data-key="' + CSS.escape(lastFocus) + '"]')) || document.getElementById('btnCreate') || document.querySelector('#board .card');
     if (el) el.focus({ preventScroll: true });
@@ -429,7 +429,7 @@ function syncIssue(initial) {
   if (!m0) {
     if (!initial && S.ready.m) {
       const lost = unsavedText(id); S.drafts.delete(id); closeIssue(true);
-      if (lost) lostToast('Thẻ này vừa bị xóa nên nội dung bạn đang gõ chưa được lưu.', lost); else toast('Thẻ này vừa bị xóa.');
+      if (lost) lostToast('This card was just deleted, so what you were typing was not saved.', lost); else toast('This card was just deleted.');
     }
     return;
   }
@@ -444,18 +444,18 @@ function syncIssue(initial) {
 }
 function showNotice(m) {
   const uid = m.updatedBy, when = fmtDT(m.updatedAt);
-  S.notice = 'Người khác vừa cập nhật thẻ này lúc ' + when + '.';
-  auth.profiles([uid]).then(ps => { const n = ps && ps[uid] && ps[uid].name; if (n && S.open) { S.notice = n + ' vừa cập nhật thẻ này lúc ' + when + '.'; schedule(); } }, () => {});
+  S.notice = 'Someone else updated this card at ' + when + '.';
+  auth.profiles([uid]).then(ps => { const n = ps && ps[uid] && ps[uid].name; if (n && S.open) { S.notice = n + ' updated this card at ' + when + '.'; schedule(); } }, () => {});
 }
 
 /* ---------- PDF files ---------- */
 function assetErr(e) {
   switch (e && e.code) {
-    case 'too_large': return 'File lớn hơn 32 MB. Nén file hoặc tách nhỏ rồi thử lại.';
-    case 'unsupported_type': return (e && e.message) || 'Chỉ nhận file PDF.';
-    case 'unauthenticated': return 'Phiên đăng nhập đã hết. Tải lại trang hoặc đăng nhập lại.';
-    case 'not_uploader': return 'Chỉ người tải file lên (hoặc chủ bảng) mới xóa hẳn được file này.';
-    default: return 'Không tải được file (' + ((e && e.code) || 'lỗi') + ').';
+    case 'too_large': return 'The file is larger than 32 MB. Compress or split it and try again.';
+    case 'unsupported_type': return (e && e.message) || 'Only PDF files are accepted.';
+    case 'unauthenticated': return 'Your session has expired. Reload the page or sign in again.';
+    case 'not_uploader': return 'Only the person who uploaded this file (or the board owner) can delete it.';
+    default: return 'Could not upload the file (' + ((e && e.code) || 'error') + ').';
   }
 }
 export async function uploadFiles(list) {
@@ -467,7 +467,7 @@ export async function uploadFiles(list) {
   for (const file of list) {
     if (gone()) break;
     if (!(file.type === 'application/pdf' || /\.pdf$/i.test(file.name))) { skipped.push(file.name); continue; }
-    setMsg('Đang tải ' + file.name + '…', false);
+    setMsg('Uploading ' + file.name + '…', false);
     S.uploading++; schedule();
     try {
       let r;
@@ -478,11 +478,11 @@ export async function uploadFiles(list) {
       const ok = await write(id, { files: { [r.id]: { name, size, t: Date.now(), who: defaultWho(), by: S.me || null } }, updatedAt: Date.now() });
       if (!ok && gone()) { await drop(r.id); break; }
       if (ok) { okN++; logAdd(id, { type: 'file', action: 'add', fid: r.id, name, size, stage: normStage(m0.stage), rev: m0.rev || '0' }); }
-      else failed.push(file.name + ': chưa lưu được vào thẻ.');
+      else failed.push(file.name + ': could not attach it to the card.');
     } catch (e) { failed.push(file.name + ': ' + assetErr(e)); }
     finally { S.uploading--; schedule(); }
   }
-  setMsg([okN ? 'Đã đính ' + okN + ' file.' : null, skipped.length ? 'Bỏ qua vì không phải PDF: ' + skipped.join(', ') + '.' : null].concat(failed).filter(Boolean).join(' '), !!(skipped.length || failed.length));
+  setMsg([okN ? 'Attached ' + okN + (okN === 1 ? ' file.' : ' files.') : null, skipped.length ? 'Skipped (not PDF): ' + skipped.join(', ') + '.' : null].concat(failed).filter(Boolean).join(' '), !!(skipped.length || failed.length));
 }
 /* removing a PDF only unlinks it from the card: the file stays stored, opens from the history and can be attached again */
 export async function removeFile(id, f) {
@@ -490,7 +490,7 @@ export async function removeFile(id, f) {
   const ok = await write(id, { files: { [f.id]: null }, updatedAt: Date.now() });
   if (!ok) return;
   logAdd(id, { type: 'file', action: 'remove', fid: f.id, name: f.name || '', size: f.size || 0, upWho: f.who || '', stage: normStage(m.stage), rev: m.rev || '0' });
-  toast('Đã gỡ ' + (f.name || 'file') + ' khỏi thẻ. File vẫn mở và gắn lại được từ mục Hoạt động.');
+  toast('Removed ' + (f.name || 'the file') + ' from the card. It still opens from Activity and can be attached again there.');
 }
 const reBusy = new Set();
 export function reattach(id, e) {
@@ -498,7 +498,7 @@ export function reattach(id, e) {
   reBusy.add(k);
   write(id, { files: { [e.fid]: { name: e.name || 'file.pdf', size: e.size || 0, t: Date.now(), who: defaultWho(), by: S.me || null } }, updatedAt: Date.now() }).then(ok => {
     if (!ok) { reBusy.delete(k); return; }
-    toast('Đã gắn lại ' + (e.name || 'file') + '.');
+    toast('Attached ' + (e.name || 'the file') + ' again.');
     return logAdd(id, { type: 'file', action: 'add', fid: e.fid, name: e.name || '', size: e.size || 0, stage: normStage(m.stage), rev: m.rev || '0' }).then(() => { reBusy.delete(k); });
   });
 }
@@ -507,12 +507,12 @@ export function reattach(id, e) {
 const writeProj = (pid, patch) => enqueue('p:' + pid, () => db.doc('projects/' + pid).update(patch));
 export function setRole(pid, uid, role, name) {
   if (!isMgr(pid) || !ROLES[role] || uid === S.me) return;
-  writeProj(pid, { members: { [uid]: { role, want: null, t: Date.now(), by: S.me || null, byName: S.myName || '' } } }).then(ok => { if (ok) toast(name + ' là ' + ROLES[role].name + ' của dự án.'); });
+  writeProj(pid, { members: { [uid]: { role, want: null, t: Date.now(), by: S.me || null, byName: S.myName || '' } } }).then(ok => { if (ok) toast(name + ' is now ' + ROLES[role].name + ' in this project.'); });
 }
 export function removeMember(pid, uid, doneMsg) { writeProj(pid, { members: { [uid]: null } }).then(ok => { if (ok) toast(doneMsg); }); }
 export function requestJoin(pid, want) {
   if (!canEdit() || !S.me || !ROLES[want]) return;
-  writeProj(pid, { members: { [S.me]: { role: 'pending', want, name: S.myName || LS.get('who') || '', t: Date.now() } } }).then(ok => { if (ok) toast('Đã gửi yêu cầu. Quản lý dự án sẽ duyệt vai trò cho bạn.'); });
+  writeProj(pid, { members: { [S.me]: { role: 'pending', want, name: S.myName || LS.get('who') || '', t: Date.now() } } }).then(ok => { if (ok) toast('Request sent. A project manager will approve your role.'); });
 }
 
 /* ---------- activity: notes + history of the open card ---------- */
@@ -580,7 +580,7 @@ export function setEventDate(id, e, ms) {
   if (Object.keys(stages).length) patch.stages = stages;
   if (normStage(m.stage) === e.to && m.stageSince === old) patch.stageSince = ms;
   if (Object.keys(patch).length) { patch.updatedAt = Date.now(); write(id, patch); }
-  toast('Đã ghi ngày thực tế ' + fmtDT(ms) + '.');
+  toast('Actual date set to ' + fmtDT(ms) + '.');
 }
 
 /* ---------- create cards / projects ---------- */
@@ -616,14 +616,14 @@ export async function createModules(todo, names, creator, progress) {
 export async function saveProject(editPid, name, code) {
   if (!name || (editPid ? !isMgr(editPid) : !canAddProject())) return false;
   try {
-    if (editPid) { await db.doc('projects/' + editPid).update({ name, code }); toast('Đã lưu dự án.'); }
+    if (editPid) { await db.doc('projects/' + editPid).update({ name, code }); toast('Project saved.'); }
     else {
       const order = projList().reduce((a, p) => Math.max(a, p.order || 0), 0) + 1;
       const ref = db.collection('projects').doc();
       const now = Date.now(), members = S.me ? { [S.me]: { role: 'manager', name: S.myName || '', t: now, by: S.me, byName: S.myName || '' } } : {};
       await ref.set({ name, code, order, demo: false, createdAt: now, members });
       S.pid = ref.id; S.wantPid = { id: ref.id, seq: S.pseq, t: Date.now() }; LS.set('pid', ref.id); loadFilter();
-      toast('Đã tạo dự án ' + (code || name) + '.');
+      toast('Created project ' + (code || name) + '.');
     }
     schedule();
     return true;
@@ -642,23 +642,23 @@ async function deleteModule(id) {
 export function deleteOpenModule() {
   const id = S.open, m = S.modules.get(id); if (!id || !m || !isMgr(m.projectId)) return Promise.resolve();
   dropAllEdits();
-  return deleteModule(id).then(() => { S.drafts.delete(id); lastFocus = null; closeIssue(true); softToast('Đã xóa thẻ ' + (m.castNo || '') + '.'); },
-    e => { const c = e && e.code; toast('Chưa xóa được thẻ ' + (m.castNo || '') + (c === 'timeout' ? ': máy chủ không phản hồi' : c ? ' (' + c + ')' : '') + '. Thử lại sau.'); });
+  return deleteModule(id).then(() => { S.drafts.delete(id); lastFocus = null; closeIssue(true); softToast('Deleted card ' + (m.castNo || '') + '.'); },
+    e => { const c = e && e.code; toast('Could not delete card ' + (m.castNo || '') + (c === 'timeout' ? ': the server did not respond' : c ? ' (' + c + ')' : '') + '. Try again later.'); });
 }
 export async function deleteProject(id) {
   if (!id || !isMgr(id)) return;
   const mods = projMods(id);
   /* 4 cards at a time; progress shows in the sync label (not a toast, which would push out an undo or lost-text flag) */
   let done = 0, err = null; S.deleting++;
-  const prog = () => { S.syncMsg = { c: 'warn', t: 'Đang xóa dự án ' + done + '/' + mods.length + ' thẻ, giữ trang mở…' }; schedule(); }; prog();
+  const prog = () => { S.syncMsg = { c: 'warn', t: 'Deleting project: ' + done + '/' + mods.length + ' cards, keep this page open…' }; schedule(); }; prog();
   try {
     for (let i = 0; i < mods.length && !err; i += 4) {
       await Promise.all(mods.slice(i, i + 4).map(m => deleteModule(m.id).then(() => { done++; prog(); }, er => { err = err || er; })));
     }
     if (err) throw err;
     await db.doc('projects/' + id).delete();
-    S.syncMsg = null; softToast('Đã xóa dự án và ' + mods.length + ' thẻ.');
-  } catch (er) { S.syncMsg = null; onWriteErr(er); toast('Dừng ở ' + done + '/' + mods.length + ' thẻ. Mở “Sửa dự án” và xóa lại để xóa nốt.'); }
+    S.syncMsg = null; softToast('Deleted the project and its ' + mods.length + (mods.length === 1 ? ' card.' : ' cards.'));
+  } catch (er) { S.syncMsg = null; onWriteErr(er); toast('Stopped at ' + done + '/' + mods.length + ' cards. Open “Edit project” and delete again to finish.'); }
   finally { S.deleting--; schedule(); }
 }
 export function openDlg(name, value = true) { S.dlg[name] = value; schedule(); }
@@ -681,11 +681,11 @@ export function softToast(msg) {
 export function copyText(txt, el) {
   if (!txt) return;
   const sel = () => {
-    if (!el) { toast('Trình duyệt không cho sao chép tự động. Chọn đoạn này rồi nhấn Ctrl+C: ' + txt.slice(0, 1000), null, 30000); return; }
+    if (!el) { toast('Your browser blocked copying. Select this text and press Ctrl+C: ' + txt.slice(0, 1000), null, 30000); return; }
     if (el.select) el.select(); else { const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
-    toast('Đã chọn sẵn, nhấn Ctrl+C để sao chép.');
+    toast('Selected. Press Ctrl+C to copy.');
   };
-  try { navigator.clipboard.writeText(txt).then(() => toast('Đã sao chép.'), sel); } catch { sel(); }
+  try { navigator.clipboard.writeText(txt).then(() => toast('Copied.'), sel); } catch { sel(); }
 }
 
 /* ---------- data ---------- */
@@ -724,7 +724,7 @@ function subscribe() {
 
 export async function signInDev(id) {
   try { await auth.devLogin(id); location.reload(); }
-  catch (e) { S.auth.error = 'Không đăng nhập được (' + (e.code || 'lỗi') + ').'; schedule(); }
+  catch (e) { S.auth.error = 'Could not sign in (' + (e.code || 'error') + ').'; schedule(); }
 }
 export async function signOut() {
   try { await auth.logout(); } catch { /* already out */ }
@@ -733,9 +733,10 @@ export async function signOut() {
 
 export async function boot() {
   setAuthLostHandler(() => {
-    if (S.auth.state === 'out') return;
+    /* only a session that was signed in can expire; the first check on a fresh visit is handled in boot() */
+    if (S.auth.state !== 'in') return;
     unsubs.forEach(u => u()); unsubs = []; unsubscribeLog();
-    S.auth.state = 'out'; S.auth.error = 'Phiên đăng nhập đã hết. Đăng nhập lại để tiếp tục.'; S.open = null; schedule();
+    S.auth.state = 'out'; S.auth.error = 'Your session has expired. Sign in again to continue.'; S.open = null; schedule();
   });
   window.addEventListener('online', () => { S.online = true; schedule(); });
   window.addEventListener('offline', () => { S.online = false; schedule(); });
@@ -757,7 +758,7 @@ export async function boot() {
     subscribe();
   } catch (e) {
     S.auth.state = 'out';
-    if (e.code !== 'unauthenticated') S.auth.error = 'Không kết nối được máy chủ (' + (e.code || 'lỗi') + '). Tải lại trang để thử lại.';
+    if (e.code !== 'unauthenticated') S.auth.error = 'Could not reach the server (' + (e.code || 'error') + '). Reload the page to try again.';
   }
   schedule();
 }

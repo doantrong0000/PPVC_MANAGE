@@ -21,10 +21,10 @@ export function Toasts() {
           <span className="t-ico" aria-hidden="true" />
           <div className="t-body">
             <div className="t-acts">
-              <span>{n} đoạn chưa lưu</span>
-              <button type="button" aria-expanded={String(open)} onClick={() => setOpen(v => !v)}>{open ? 'Thu gọn' : 'Xem'}</button>
-              <button type="button" onClick={() => copyText(S.lost.map(x => x.v).join('\n\n'), null)}>{n > 1 ? 'Sao chép tất cả' : 'Sao chép'}</button>
-              <button type="button" onClick={() => { setOpen(false); clearLost(); keepFocus(); }}>Đóng</button>
+              <span>{n} unsaved {n === 1 ? 'text' : 'texts'}</span>
+              <button type="button" aria-expanded={String(open)} onClick={() => setOpen(v => !v)}>{open ? 'Hide' : 'Show'}</button>
+              <button type="button" onClick={() => copyText(S.lost.map(x => x.v).join('\n\n'), null)}>{n > 1 ? 'Copy all' : 'Copy'}</button>
+              <button type="button" onClick={() => { setOpen(false); clearLost(); keepFocus(); }}>Close</button>
             </div>
             {open && <ul>{S.lost.map((x, i) => <li key={i}>{x.msg + ' “' + x.v.slice(0, 300) + (x.v.length > 300 ? '…' : '') + '”'}</li>)}</ul>}
           </div>
