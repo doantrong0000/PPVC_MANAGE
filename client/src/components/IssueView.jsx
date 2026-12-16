@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { STAGES, SIDX, FIELD, DAY } from '../lib/constants.js';
-import { stageOf, catOf, normStage, nextOf, prevOf, fileList, stepOf, fmtDT, fmtSize, daysIn, ageText, evTime, toLocalInput } from '../lib/util.js';
+import { stageOf, catOf, normStage, nextOf, prevOf, fileList, stepOf, fmtDT, fmtSize, daysIn, ageText, evTime, toLocalInput, LS } from '../lib/util.js';
 import { assets, teams } from '../lib/backend.js';
 import {
   S, useStore, openModule, canWork, canIdent, canNote, canMove, isMgr, permNote, moveTo, setHold, closeIssue,
@@ -18,6 +18,22 @@ function useNarrow() {
     return () => { mq.removeEventListener('change', on); window.removeEventListener('resize', on); };
   }, []);
   return n;
+}
+
+/* a part of the card that starts folded to one line (its title and a short summary), so opening a card is not overwhelming;
+   each person's open / closed choice per part is remembered in this browser */
+function Section({ id, title, summary, headId, className = '', children }) {
+  const [open, setOpen] = useState(() => LS.get('sec.' + id) === '1');
+  return (
+    <details className={'sec ' + className} open={open}
+      onToggle={e => { const o = e.currentTarget.open; if (o !== open) { setOpen(o); LS.set('sec.' + id, o ? '1' : '0'); } }}>
+      <summary>
+        <span className="sec-t" id={headId} tabIndex={headId ? -1 : undefined}>{title}</span>
+        {!open && !!summary && <span className="sec-s">{summary}</span>}
+      </summary>
+      <div className="sec-b">{children}</div>
+    </details>
+  );
 }
 
 /* one autosaved text field of the open card; a blur after a change saves at once (like the native change event) */
@@ -103,7 +119,7 @@ function StepInput({ m, s, st, skip, skipped, ed }) {
   const key = 'who:' + s.id;
   return (
     <input className="edit" list="whoList" maxLength={40} value={v} disabled={!ed}
-      placeholder={skip ? 'Skipped · who did it?' : st && st.back ? 'Who is redoing it?' : 'Who updated it?'}
+      placeholder={skip ? 'Step was skipped. Who did it? Type a name' : st && st.back ? 'Who is redoing this step? Type a name' : 'Who updated it? Type a name'}
       aria-label={'Who updated step ' + s.name + (skipped ? ' (skipped)' : '')}
       onChange={e => { setV(e.target.value); const id = m.id, sid = s.id; queueEdit(key, id, e.target.value.trim(), true, (val, i) => saveWho(sid, val, i)); }}
       onFocus={() => { focused.current = true; atFocus.current = v; }}
@@ -120,18 +136,12 @@ function Steps({ m }) {
         /* a step the card jumped over has no entry; it still gets a name box, and the first name typed creates the entry */
         const skip = !st && i < cur, skipped = skip || (done && !!st.skipped);
         const ed = s.id === 'firstcut' ? canIdent(m) : canWork(m);
-        /* one line per step: name and date on the left, who on the right; steps not reached yet are a short muted line */
-        const prev = later ? [st.who || null, st.t ? fmtDT(st.t) : null].filter(Boolean).join(' · ') : '';
         return (
-          <li key={s.id} className={'cat-' + s.cat + (done ? ' done' : '') + (now ? ' now' : '') + (done || skip ? '' : ' todo')}
-            title={later ? 'Last time: ' + (prev || '—') + '. See History for all of it.' : undefined}>
+          <li key={s.id} className={'cat-' + s.cat + (done ? ' done' : '') + (now ? ' now' : '')}>
             <span className="dot" aria-hidden="true" />
-            <span className="sname">
-              <span>{s.name + (now ? ' (current)' : skipped ? ' (skipped)' : '')}</span>
-              {(done && st.t) || skip ? <time>{done && st.t ? fmtDT(st.t) : 'skipped'}</time> : null}
-            </span>
-            {(done || skip) ? <StepInput m={m} s={s} st={st} skip={skip} skipped={skipped} ed={ed} />
-              : <span className="prev">{later ? 'last: ' + prev : ''}</span>}
+            <span className="sname"><span>{s.name + (now ? ' (current)' : skipped ? ' (skipped)' : '')}</span><time>{done && st.t ? fmtDT(st.t) : skip ? 'skipped' : '—'}</time></span>
+            {later && <span className="prev">Last time: {[st.who || null, st.t ? fmtDT(st.t) : null].filter(Boolean).join(' · ') || '—'}. See History for all of it.</span>}
+            {(done || skip) && <StepInput m={m} s={s} st={st} skip={skip} skipped={skipped} ed={ed} />}
           </li>
         );
       })}
@@ -143,9 +153,10 @@ function Files({ m, work }) {
   const list = fileList(m);
   const pdf = useRef(null);
   const okL = typeof m.pdfLink === 'string' && m.pdfLink.indexOf('https://') === 0;
+  const summary = [list.length ? list.length + (list.length === 1 ? ' file' : ' files') : 'No files yet', m.pdfLink ? 'link' : null].filter(Boolean).join(' · ');
   return (
-    <section className="i-sec">
-      <h3 id="iSecFiles" tabIndex={-1} title="Attach the drawing or a markup file so everyone can see where the problem is.">PDF files</h3>
+    <Section id="files" title="PDF files" headId="iSecFiles" summary={summary}>
+      <p className="hint">Attach the drawing or a markup file so everyone can see where the problem is.</p>
       {!!list.length && <ul className="files">
         {list.map(f => (
           <li key={f.id}>
@@ -171,7 +182,7 @@ function Files({ m, work }) {
         {okL && <a className="ext" href={m.pdfLink} target="_blank" rel="noopener noreferrer">Open ↗</a>}
       </div>
       {!!S.upMsg.text && <p className={'up-msg' + (S.upMsg.err ? ' err' : '')} role="status">{S.upMsg.text}</p>}
-    </section>
+    </Section>
   );
 }
 
@@ -249,10 +260,14 @@ function Activity({ m, can }) {
     setSaving(false);
     if (ok) setOpenIssueFlag(false);
   };
+  /* folded: how much there is, how many issues are open, and the newest note */
+  const lastNote = A.items.filter(e => e.type === 'note' && e.text).sort((a, b) => (b.t || 0) - (a.t || 0))[0];
+  const openN = A.items.filter(e => e.type === 'note' && e.open).length;
+  const summary = !A.ready ? '' : [A.items.length ? A.items.length + (A.items.length === 1 ? ' entry' : ' entries') : 'Nothing yet',
+    openN ? openN + ' open' : null, lastNote ? 'latest: ' + String(lastNote.text).split('\n')[0].slice(0, 60) : null].filter(Boolean).join(' · ');
   return (
-    <section className="i-sec" aria-labelledby="aH">
+    <Section id="activity" title="Activity" headId="aH" summary={summary}>
       <div className="act-head">
-        <h3 id="aH" tabIndex={-1}>Activity</h3>
         <div className="tabs" role="group" aria-label="Filter activity">
           {[['all', 'All'], ['note', 'Notes'], ['hist', 'History']].map(([f, l]) => <button key={f} type="button" aria-pressed={String(A.filter === f)} onClick={() => setActFilter(f)}>{l}</button>)}
         </div>
@@ -273,7 +288,7 @@ function Activity({ m, can }) {
       {!!msg && <p className="act-msg">{msg}</p>}
       <ol className="acts">{shown.map(e => <ActItem key={e.id} e={e} m={m} can={can} />)}</ol>
       {list.length > A.limit && <button className="linkbtn" type="button" onClick={moreActs}>Show {list.length - A.limit} older</button>}
-    </section>
+    </Section>
   );
 }
 
@@ -307,9 +322,7 @@ function Teams({ m }) {
     } catch (e) { if (tok === token.current) setSt(s => ({ ...s, busy: false, msg: errText(e), err: true })); }
   };
   return (
-    /* folded to one line until it is needed */
-    <details className="teams">
-      <summary id="tH">Search Microsoft Teams</summary>
+    <Section id="teams" title="Search Microsoft Teams" className="teams">
       {S.teams ? (
         <form className="t-form" onSubmit={e => { e.preventDefault(); search(false); }}>
           <label className="vh" htmlFor="tQ">Keywords to search in Teams</label>
@@ -335,7 +348,7 @@ function Teams({ m }) {
       {st.next != null && !st.busy && <button className="linkbtn" type="button" onClick={() => search(true)}>More results</button>}
       <p className="t-fallback">Or open <a className="ext" href="https://teams.microsoft.com/" target="_blank" rel="noopener noreferrer">Teams ↗</a> and paste <code id="tCode">{kw}</code>
         <button className="linkbtn" type="button" onClick={() => copyText(kw, document.getElementById('tCode'))}>Copy</button></p>
-    </details>
+    </Section>
   );
 }
 
@@ -386,23 +399,32 @@ export function IssueView() {
   const pend = S.pend.get(m.id), edits = hasPendingEdits();
   const saved = pend || edits || S.uploading ? (edits && !pend && !S.uploading ? 'Not saved yet…' : 'Saving…') : S.saveErr.has(m.id) ? 'Not saved' : S.saved.has(m.id) ? 'Saved' : '';
   const perm = permNote(m);
-  const goTo = tid => { const t = document.getElementById(tid), b = body.current; if (!t || !b) return; b.scrollTop += t.getBoundingClientRect().top - b.getBoundingClientRect().top - 8; t.focus({ preventScroll: true }); };
+  /* scroll to a part of the card (opening it if it is folded) and put focus there */
+  const goTo = (tid, focusId) => {
+    const t = document.getElementById(tid), b = body.current; if (!t || !b) return;
+    const sec = t.closest('details'); if (sec && !sec.open) sec.open = true;
+    requestAnimationFrame(() => {
+      b.scrollTop += t.getBoundingClientRect().top - b.getBoundingClientRect().top - 8;
+      (document.getElementById(focusId) || t).focus({ preventScroll: true });
+    });
+  };
   const toggleHold = () => { const x = S.modules.get(m.id); if (x) setHold(m.id, !x.hold); };
 
+  const cur = stepOf(m, m.stage);
   const details = (
     <div className="i-details">
-      <div className="i-box">
-        <h3 id="iSecDetail" tabIndex={-1}>Details</h3>
+      <Section id="details" title="Details" headId="iSecDetail" className="i-box"
+        summary={['Cast no. ' + (m.castNo || '----'), m.creator ? 'firstcut by ' + m.creator : null].filter(Boolean).join(' · ')}>
         <div className="kv">
           <label className="k" htmlFor="iCastIn">Cast no.</label><Field f="castNo" maxLength={8} inputMode="numeric" autoComplete="off" disabled={!ident} onEnterBlur />
           <label className="k" htmlFor="iNameIn">Name</label><Field f="name" maxLength={80} disabled={!ident} />
           <label className="k" htmlFor="iCreator">Firstcut by</label><Field f="creator" list="whoList" maxLength={40} disabled={!ident} />
         </div>
-      </div>
-      <div className="i-box">
-        <h3>Who updated each step</h3>
+      </Section>
+      <Section id="steps" title="Who updated each step" className="i-box"
+        summary={[stageOf(m.stage).name + ' (current)', cur && cur.who ? cur.who : 'no name yet', cur && cur.t ? fmtDT(cur.t) : null].filter(Boolean).join(' · ')}>
         <Steps m={m} />
-      </div>
+      </Section>
     </div>
   );
 
@@ -424,7 +446,7 @@ export function IssueView() {
           <div className="i-bar" role="toolbar" aria-label="Quick actions">
             {next && <button type="button" className="btn primary" disabled={isBusy} onClick={() => moveTo(m.id, next.id)}>→ {next.name}</button>}
             {work && <button type="button" className="btn hold-btn" role="switch" aria-checked={String(!!m.hold)} disabled={isBusy} onClick={toggleHold}><Icon name="flag" className="ico-flag" />{m.hold ? 'End HOLDING' : 'HOLDING'}</button>}
-            {note && <button type="button" className="btn" onClick={() => { const f = document.getElementById('nForm'), b = body.current; if (f && b) b.scrollTop += f.getBoundingClientRect().top - b.getBoundingClientRect().top - 8; const t = document.getElementById('nText'); if (t) t.focus({ preventScroll: true }); }}>Note</button>}
+            {note && <button type="button" className="btn" onClick={() => goTo('aH', 'nText')}>Note</button>}
           </div>
         )}
         <div className="i-body" ref={body}>
