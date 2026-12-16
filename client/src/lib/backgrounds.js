@@ -1,6 +1,8 @@
 /* preset backgrounds the person picks from; everything but "plain" turns the board into glass panels floating over it */
 /* the first one is what everyone starts with; wave = colour of the waves along the bottom */
 export const BACKGROUNDS = [
+  /* photo: Pexels 12737410 (free to use, no attribution required), with a light veil so the glass panels keep their contrast */
+  { id: 'seaphoto', name: 'Ảnh biển', css: 'linear-gradient(#ffffff1f,#ffffff1f),url(/backgrounds/sea.jpg) center / cover no-repeat' },
   { id: 'sea', name: 'Biển nhạt', wave: '#0284c7', css: 'radial-gradient(110% 70% at 85% -10%,#ffffffcc 0%,transparent 55%),radial-gradient(90% 60% at 0% 100%,#7dd3fc80 0%,transparent 60%),linear-gradient(180deg,#f0f9ff 0%,#dbeafe 45%,#bae6fd 100%)' },
   { id: 'plain', name: 'Trơn', css: '' },
   { id: 'ocean', name: 'Biển', css: 'radial-gradient(120% 80% at 80% 0%,#7dd3fc55 0%,transparent 60%),linear-gradient(165deg,#0ea5e9 0%,#2563eb 45%,#1e3a8a 100%)' },

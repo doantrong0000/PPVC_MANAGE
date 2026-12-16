@@ -13,7 +13,7 @@ export const S = {
   online: navigator.onLine !== false, stale: false, pendTotal: 0, pendSlow: false,
   pend: new Map(), saveErr: new Set(), saved: new Set(), busy: new Set(),
   pid: LS.get('pid'), wantPid: null, pseq: 0, deleting: 0, syncMsg: null, open: null, seenUpd: null, uploading: 0,
-  asRole: LS.get('asRole') || '', bg: LS.get('bg') || 'sea', motion: LS.get('motion') || 'on',
+  asRole: LS.get('asRole') || '', bg: LS.get('bg') || 'seaphoto', motion: LS.get('motion') || 'on',
   filter: { pid: null, q: '', c: new Set() },
   toast: null, lost: [],
   /* the open card: what its text inputs show, which one has focus, edits held by a conflict */
