@@ -79,6 +79,7 @@ export function TopNav() {
             <option value="manager">Manager</option>
             <option value="engineer">Engineer</option>
             <option value="designer">BIM Designer</option>
+            <option value="viewer">Viewer</option>
             <option value="none">No role</option>
           </select>
         </label>
@@ -142,7 +143,7 @@ function bannerText() {
   if (S.isOwner && S.asRole && canEdit()) return 'Previewing as ' + (ROLES[S.asRole] ? ROLES[S.asRole].name : 'someone with no role') + '. Only you see this; choose “Board owner (real)” at the top to go back.';
   if (S.pid && S.projects.has(S.pid) && S.me && canEdit() && S.ready.p && !roleIn(S.pid)) {
     const mine = memberOf(S.pid, S.me);
-    return mine && mine.role === 'pending' ? 'You asked to join this project. Until a manager approves, you can only view cards.' : 'You have no role in this project, so you can only view it. Click “Request to join” so a project manager can give you a role.';
+    return mine && mine.role === 'pending' ? 'You asked to join this project. Its cards appear here once a manager approves you.' : 'You are not a member of this project, so its cards are hidden. Click “Request to join” (as a Viewer to only look) so a project manager can add you.';
   }
   return '';
 }

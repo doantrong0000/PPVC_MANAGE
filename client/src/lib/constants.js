@@ -20,8 +20,9 @@ export const ROLES = {
   manager: { name: 'Manager', cat: 'blue', desc: 'Creates and deletes cards, moves cards in any column, edits the project and assigns member roles.' },
   engineer: { name: 'Engineer', cat: 'green', desc: 'Moves and updates cards (HOLDING, issue, PDFs, who updated) from “Checked in VN” onward.' },
   designer: { name: 'BIM Designer', cat: 'purple', desc: 'Edits cards and moves them between columns. Cannot create or delete cards or edit the project.' },
+  viewer: { name: 'Viewer', cat: 'grey', desc: 'Sees every card, its steps and history, and can export CSV. Cannot change anything.' },
 };
-export const ROLE_ORDER = ['manager', 'engineer', 'designer'];
+export const ROLE_ORDER = ['manager', 'engineer', 'designer', 'viewer'];
 export const ENG_FROM = SIDX.checkvn;
 
 /* text fields of the open card: [label, autosave while typing] */

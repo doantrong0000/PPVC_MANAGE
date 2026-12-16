@@ -57,7 +57,7 @@ export function canMove(m, to) {
 /* HOLDING, issue, PDFs, who updated each stage */
 export function canWork(m) { const r = roleIn(m.projectId); return r === 'manager' || r === 'designer' || (r === 'engineer' && SIDX[normStage(m.stage)] >= ENG_FROM); }
 /* notes in the activity log: anyone with a role in the project, at any stage */
-export const canNote = m => !!roleIn(m.projectId);
+export const canNote = m => { const r = roleIn(m.projectId); return !!r && r !== 'viewer'; };
 /* cast number, name, firstcut creator */
 export function canIdent(m) { const r = roleIn(m.projectId); return r === 'manager' || r === 'designer'; }
 export function canAddProject() {
@@ -69,6 +69,7 @@ export function permNote(m) {
   if (!canEdit()) return '';
   const r = roleIn(m.projectId);
   if (!r) return 'You have no role in this project, so you can only view cards.';
+  if (r === 'viewer') return 'You are a Viewer in this project: you can see everything but not change it.';
   if (r === 'engineer' && !canWork(m)) return 'This card is at “Firstcut”. Engineers update and move cards from “Checked in VN” onward; you can still add notes under Activity.';
   return '';
 }
@@ -218,6 +219,8 @@ function onWriteErr(e) {
   if (code === 'timeout') { toast('The server did not respond, so your change was not saved. Check your connection and try again.'); return; }
   if (code === 'too_large') { toast('That is too large to save. Shorten it and try again.'); return; }
   if (code === 'unavailable') { toast('Lost the connection to the server, so your change was not saved. Try again later.'); return; }
+  /* the server's own reason: no permission, someone changed it meanwhile, duplicate cast no. */
+  if (['forbidden', 'conflict', 'duplicate', 'exists'].includes(code) && e.message) { toast(e.message + ' Your change was not saved.'); return; }
   toast('Could not save your change (' + (code || 'error') + '). Try again later.');
 }
 
@@ -230,6 +233,8 @@ export function moveTo(id, to) {
   const prev = { stage: from, stageSince: m.stageSince || now, rev: m.rev || '0', entry: old ? Object.assign({ who: '', t: null, by: null, back: null }, old) : null };
   /* sending a card back hands that step to whoever redoes it: its name starts empty instead of naming the person who sent it back */
   const patch = { stage: to, stageSince: now, rev, updatedAt: now, stages: { [to]: back ? { who: '', t: now, by: S.me || null, back: true } : { who, t: now, by: S.me || null, back: null } } };
+  /* the server refuses the move if someone else moved the card meanwhile */
+  patch._expect = { stage: from };
   if (back) patch.backs = { [lref.id]: true };
   const code = m.castNo || 'Card';
   busy(id, write(id, patch)).then(ok => {
@@ -243,9 +248,9 @@ function undoMove(id, prev, to, stamp, lid) {
   /* compare the move itself, so a note or field saved since does not block undo */
   if (normStage(m.stage) !== to || m.stageSince !== stamp) { toast('The card has been moved again since, so this cannot be undone.'); return; }
   if (!canMove(m, prev.stage)) return;
-  busy(id, write(id, { stage: prev.stage, stageSince: prev.stageSince, rev: prev.rev, updatedAt: Date.now(), stages: { [to]: prev.entry }, backs: { [lid]: null } })).then(ok => {
+  /* _undo names the move's history entry: the server checks it is this person's recent move and removes it from the history */
+  busy(id, write(id, { stage: prev.stage, stageSince: prev.stageSince, rev: prev.rev, updatedAt: Date.now(), stages: { [to]: prev.entry }, backs: { [lid]: null }, _expect: { stage: to, stageSince: stamp }, _undo: lid })).then(ok => {
     if (!ok) return;
-    logDelete(id, lid);
     toast('Undid the move of ' + (m.castNo || 'the card') + '.');
   });
 }
@@ -289,6 +294,13 @@ const pendingEdits = new Map();
 const base = new Map();
 /* values this client wrote to each field since that base, and writes still on the way: the stored value catching up to them is not someone else's edit */
 const own = new Map(), inflight = new Map();
+/* values this page sent for one field lately (the last few); returns the ones before v and remembers v */
+const sentLog = new Map();
+function sentValues(key, v) {
+  const prev = sentLog.get(key) || [];
+  sentLog.set(key, prev.concat(v).slice(-5));
+  return prev;
+}
 const storedOf = (id, f) => { const m = S.modules.get(id); return m && m[f] != null ? String(m[f]) : ''; };
 export const hasPendingEdits = () => pendingEdits.size > 0;
 
@@ -315,7 +327,8 @@ export function saveField(f, v, id, deb) {
   if (f === 'creator' && v && !S.myName) LS.set('who', v);
   if (S.open === id) own.set(f, (own.get(f) || []).concat(v));
   const k = id + '|' + f; inflight.set(k, (inflight.get(k) || 0) + 1);
-  return write(id, { [f]: v, updatedAt: Date.now() }).then(ok => {
+  /* the value this page last saw, or one of its own writes still landing: if the server has something else, it refuses instead of overwriting */
+  return write(id, { [f]: v, updatedAt: Date.now(), _expect: { [f]: { oneOf: [m[f] == null ? '' : m[f]].concat(sentValues(id + '|' + f, v)) } } }).then(ok => {
     const n = (inflight.get(k) || 1) - 1; if (n > 0) inflight.set(k, n); else inflight.delete(k);
     if (!n && S.open === id && own.has(f)) own.set(f, own.get(f).slice(-1));
     if (ok && f === 'issue' && !deb) holdReason(id, v);
@@ -337,7 +350,7 @@ export function saveWho(sid, v, id) {
     return write(id, { stages: { [sid]: { who: v, t: nx ? nx.t : (m.stageSince || Date.now()), by: S.me || null, skipped: true } }, updatedAt: Date.now() });
   }
   if ((cur.who || '') === v) return null;
-  return write(id, { stages: { [sid]: { who: v } }, updatedAt: Date.now() });
+  return write(id, { stages: { [sid]: { who: v } }, updatedAt: Date.now(), _expect: { ['stages.' + sid + '.who']: { oneOf: [cur.who || ''].concat(sentValues(id + '|who:' + sid, v)) } } });
 }
 export function queueEdit(key, id, value, auto, save) {
   const p = pendingEdits.get(key); if (p) clearTimeout(p.timer);

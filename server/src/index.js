@@ -9,6 +9,7 @@ import { watch, setLister } from './realtime.js';
 import { authRouter, sessionMiddleware, requireUser, isOwner } from './auth.js';
 import { assetsRouter } from './assets.js';
 import { teamsRouter } from './teams.js';
+import * as rules from './rules.js';
 
 setLister(docs.list);
 
@@ -56,12 +57,30 @@ api.get('/users', (req, res) => {
   res.json(out);
 });
 
-api.get('/list', (req, res) => res.json(docs.list(String(req.query.col))));
-api.get('/watch', (req, res) => { const col = docs.checkCol(String(req.query.col)); watch(col, req, res); });
-api.get('/doc', (req, res) => { const d = docs.get(String(req.query.path)); res.json({ exists: !!d, data: d }); });
-api.put('/doc', (req, res) => { docs.set(String(req.query.path), req.body); res.json({ ok: true }); });
-api.patch('/doc', (req, res) => { docs.update(String(req.query.path), req.body); res.json({ ok: true }); });
-api.delete('/doc', (req, res) => { docs.remove(String(req.query.path)); res.json({ ok: true }); });
+/* reads only show what the person may see (rules.js); live streams are filtered the same way for each viewer */
+api.get('/list', (req, res) => { const col = docs.checkCol(String(req.query.col)); res.json(rules.filterList(col, docs.list(col), req.user)); });
+api.get('/watch', (req, res) => { const col = docs.checkCol(String(req.query.col)); watch(col, req, res, list => rules.filterList(col, list, req.user)); });
+api.get('/doc', (req, res) => { const p = String(req.query.path), d = rules.filterDoc(p, docs.get(p), req.user); res.json({ exists: !!d, data: d }); });
+
+/* every write is checked and cleaned by rules.authorizeWrite, then applied here; handlers are synchronous, so check and write
+   happen with nothing in between */
+function write(req, res) {
+  const p = String(req.query.path);
+  const r = rules.authorizeWrite(req.user, req.method, p, req.body);
+  if (r.op === 'set') docs.set(p, r.data);
+  else if (r.op === 'update') { docs.update(p, r.data); if (r.after) docs.remove(r.after); }
+  else if (r.op === 'remove') docs.remove(p);
+  else if (r.op === 'removeProject') {
+    /* a project takes its cards (and their history) with it */
+    const pid = docs.splitPath(p).id;
+    for (const m of docs.list('modules')) if (m.data.projectId === pid) docs.remove('modules/' + m.id);
+    docs.remove(p);
+  }
+  res.json({ ok: true });
+}
+api.put('/doc', write);
+api.patch('/doc', write);
+api.delete('/doc', write);
 api.use(assetsRouter);
 api.use(teamsRouter);
 

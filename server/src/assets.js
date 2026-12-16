@@ -7,6 +7,7 @@ import { config } from './config.js';
 import { db } from './db.js';
 import { ApiError } from './docs.js';
 import { isOwner } from './auth.js';
+import { canUpload, canOpenFiles } from './rules.js';
 
 const dir = path.join(config.dataDir, 'uploads');
 const ID_RE = /^[0-9a-f]{32}$/;
@@ -29,6 +30,7 @@ const upload = multer({
 export const assetsRouter = express.Router();
 
 assetsRouter.post('/assets', (req, res, next) => {
+  if (!canUpload(req.user)) return next(new ApiError(403, 'forbidden', 'Your role cannot upload files.'));
   upload.single('file')(req, res, err => {
     if (err) {
       if (err.code === 'LIMIT_FILE_SIZE') return next(new ApiError(413, 'too_large', 'The file is larger than 32 MB.'));
@@ -50,7 +52,7 @@ assetsRouter.post('/assets', (req, res, next) => {
 assetsRouter.get('/assets/:id', (req, res, next) => {
   const id = req.params.id;
   const a = ID_RE.test(id) && qGet.get(id);
-  if (!a) return next(new ApiError(404, 'not_found', 'file not found'));
+  if (!a || !canOpenFiles(req.user)) return next(new ApiError(404, 'not_found', 'file not found'));
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(a.name)}`);
   res.setHeader('X-Content-Type-Options', 'nosniff');

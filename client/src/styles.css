@@ -542,3 +542,4 @@ canvas.water[data-ready="1"]{opacity:1}
 .link-row{flex-wrap:wrap;align-items:center}
 .link-row input{flex:1 1 200px}
 .up-msg{margin:8px 0 0}
+.a-body.a-del{color:var(--text-subtlest);font-style:italic}

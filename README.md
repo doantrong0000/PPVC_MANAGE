@@ -69,10 +69,20 @@ Chuyển động mặc định là "Bật". "Theo máy" tắt hiệu ứng khi m
 | Quản lý | Tạo, xóa thẻ, kéo mọi cột, sửa/xóa dự án, duyệt và đổi vai trò thành viên |
 | Kỹ sư | Kéo và cập nhật thẻ (HOLDING, vấn đề, PDF, người cập nhật) khi thẻ đã ở cột "Đã check ở VN" trở đi; không kéo về "Tạo firstcut" |
 | BIM Designer | Sửa nội dung thẻ và kéo thẻ qua các cột; không tạo, xóa thẻ hay sửa dự án |
+| Viewer | Xem mọi thẻ, các bước, lịch sử, xuất CSV; không sửa gì (cho quản lý cấp trên, chủ đầu tư, nhà máy đúc) |
 
 Chủ bảng (email trong `OWNER_EMAILS`) luôn là Quản lý ở mọi dự án và có ô "Xem như" để thử các vai trò khác. Người mới đăng nhập, chọn dự án và bấm "Xin tham gia", quản lý duyệt trong "Thành viên". Người tạo dự án thành Quản lý của dự án đó.
 
-Server bắt buộc đăng nhập cho mọi API và chặn ghi từ trang khác (header `X-PPVC`), nhưng quyền theo vai trò vẫn được kiểm tra trong trang như bản cũ, chưa chặn ở server.
+Server kiểm tra quyền cho mọi lệnh đọc và ghi (`server/src/rules.js`), giống hệt quy tắc trong trang, nên gọi API trực tiếp cũng không làm được hơn:
+
+- Chỉ thành viên dự án (kể cả Viewer) thấy thẻ và lịch sử; người ngoài chỉ thấy tên dự án để xin tham gia.
+- Không ai tự đổi vai trò của mình; chỉ tự xin tham gia (`pending`) hoặc rút yêu cầu.
+- Server tự ghi người thực hiện (`by`, `updatedBy`) theo tài khoản đang đăng nhập, không tin giá trị trang gửi lên.
+- Lịch sử chỉ thêm: không sửa nội dung, không xóa lần chuyển bước; ghi chú chỉ tác giả hoặc manager xóa được và để lại dòng "Deleted by …". Hoàn tác chuyển bước chỉ cho chính người vừa chuyển, trong 5 phút.
+- Trang gửi kèm giá trị đã thấy (`_expect`); nếu người khác vừa đổi (cùng kéo một thẻ, cùng sửa một ô), server từ chối (409) thay vì ghi đè.
+- Chặn mã đúc trùng trong dự án; xóa dự án thì xóa luôn thẻ.
+
+Kiểm tra: `npm.cmd test -w server` (tạo database tạm với dữ liệu mẫu, chạy `server/test/permissions.test.mjs`, rồi dọn).
 
 ## Cấu trúc dữ liệu
 

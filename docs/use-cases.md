@@ -16,17 +16,18 @@ Kết quả chạy thử của từng vai trò nằm trong `docs/use-cases/test-
 |---|---|---|
 | Board owner | Người quản trị bảng (email trong `OWNER_EMAILS`) | Có. Luôn là Manager ở mọi dự án, có "View as" để thử vai trò khác |
 | Manager | Quản lý dự án, người điều phối | Có (role `manager`) |
-| Viewer manager | Quản lý cấp trên, chủ đầu tư, nhà máy đúc: chỉ xem, không sửa | **Chưa có vai trò riêng.** Người chưa có vai trò chỉ xem được, nhưng luôn thấy lời mời "Request to join" và banner "You have no role" |
+| Viewer manager | Quản lý cấp trên, chủ đầu tư, nhà máy đúc: chỉ xem, không sửa | Có (role `viewer`, từ P0). Người chưa có vai trò không còn thấy thẻ |
 | BIM Designer | Người dựng model, ra bản vẽ | Có (role `designer`) |
 | Engineer | Kỹ sư kiểm tra, duyệt kết cấu | Có (role `engineer`) |
 | Người mới | Mới đăng nhập, chưa được phân quyền | Có (role `pending` sau khi xin tham gia) |
 
-Quy tắc quyền hiện tại (kiểm tra trong trang, **server chưa chặn theo vai trò**):
+Quy tắc quyền (kiểm tra trong trang và **ở server** từ P0, `server/src/rules.js`):
 
 - Manager: tạo/xóa thẻ, kéo mọi cột, sửa/xóa dự án, phân quyền.
 - Designer: sửa nội dung thẻ, kéo thẻ qua mọi cột; không tạo/xóa thẻ, không sửa dự án.
 - Engineer: kéo và cập nhật thẻ khi thẻ đã ở "Checked in VN" trở đi; không kéo về "Firstcut"; ghi chú được ở mọi bước.
-- Mọi người có vai trò: ghi chú ở mục Activity.
+- Mọi người có vai trò (trừ Viewer): ghi chú ở mục Activity.
+- Viewer: xem mọi thẻ, bước, lịch sử, xuất CSV; không sửa gì.
 
 ## 2. Quy trình và dữ liệu hiện có
 
@@ -121,7 +122,7 @@ Lưu ý: nếu PPVC lỗi sau này, phần trao đổi không lưu sẽ không t
 
 ## 9. Vấn đề chung
 
-- **Server chưa kiểm tra vai trò:** mọi người đã đăng nhập gọi API trực tiếp đều sửa / xóa được. Cần chặn ở server trước khi dùng thật, nhất là khi có Viewer.
+- ~~**Server chưa kiểm tra vai trò**~~ — đã sửa ở P0: server kiểm quyền mọi lệnh đọc / ghi, tự ghi người thực hiện, lịch sử chỉ thêm, chặn ghi đè đồng thời.
 - **Tên người làm là chữ tự gõ:** truy vết phụ thuộc người gõ đúng tên; nên gắn với tài khoản.
 - **Rev tối đa là 2.**
 
@@ -205,7 +206,7 @@ Chạy trên một server thử riêng có dữ liệu mẫu, qua API và đọc
 
 ## 11. Lộ trình đề xuất (gộp từ 3 agent)
 
-**P0 — trước khi dùng thật**
+**P0 — trước khi dùng thật** (đã làm: 1–4 và vai trò Viewer ở mục 5; kiểm tra tự động trong `server/test/permissions.test.mjs`)
 
 1. Server kiểm vai trò cho mọi lệnh ghi, theo đúng bảng quyền của trang: chỉ manager sửa `members`, tạo / xóa thẻ, sửa dự án; người dùng chỉ tự ghi mình là `pending`; chặn PUT đè thẻ có sẵn; chỉ thành viên mới đọc được dự án.
 2. Server tự ghi `by` từ tài khoản đang đăng nhập; Activity chỉ thêm, không sửa / xóa lần chuyển bước; xóa ghi chú chỉ tác giả / manager và để lại dấu.

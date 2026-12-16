@@ -213,6 +213,10 @@ function ActItem({ e, m, can }) {
   if (e.type === 'move') {
     head = <>{e.back ? <span className="back">sent back</span> : 'moved'}<Loz stage={normStage(e.from)} />→<Loz stage={normStage(e.to)} />{e.rev ? 'Rev ' + e.rev : ''}{when}</>;
     if (can.note && (own || can.mgr)) ctl.push(<EventDate key="d" m={m} e={e} />);
+  } else if (e.type === 'note' && e.deleted) {
+    /* a withdrawn note keeps its place in the history, without its text */
+    head = <>wrote a note{when}</>;
+    body = <p className="a-body a-del">Deleted by {e.deletedByName || '—'} · {fmtDT(e.deletedAt)}</p>;
   } else if (e.type === 'note') {
     head = <>noted{e.open ? <span className="loz yellow">Open issue</span> : e.resolvedAt ? <span className="loz cat-green">Resolved</span> : ''}
       <span className="a-ctx">{[e.stage ? stageOf(e.stage).name : null, e.rev ? 'Rev ' + e.rev : null].filter(Boolean).join(' · ')}</span>{when}</>;

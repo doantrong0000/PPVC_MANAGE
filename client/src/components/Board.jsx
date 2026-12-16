@@ -137,7 +137,7 @@ export function Board() {
             })}
             {STAGES.map((s, i) => {
               const its = shown.filter(m => m.stage === s.id).sort(cardCmp);
-              const dropOk = r && (r !== 'engineer' || i >= ENG_FROM);
+              const dropOk = r === 'manager' || r === 'designer' || (r === 'engineer' && i >= ENG_FROM);
               return (
                 <div key={'c' + s.id} className={'cell' + (mini(s) ? ' min' : '')} data-col={s.id} style={{ '--i': i }} {...dropProps(s.id)}>
                   {mini(s) && <span className="vname">{s.name}</span>}
