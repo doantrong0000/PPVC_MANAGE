@@ -6,7 +6,7 @@ const still = () => document.documentElement.dataset.motion === 'off';
 
 /* size scales the swing; a negative size starts upward (a boat that just got lighter) */
 function rock(el, size, duration = 950) {
-  const y = 1.5 * size, r = 0.6 * size;
+  const y = 1.05 * size, r = 0.42 * size;
   el.animate([
     { transform: 'translateY(0) rotate(0deg)' },
     { transform: `translateY(${y}px) rotate(${-r}deg)`, offset: 0.14 },
@@ -32,10 +32,10 @@ export function land(el, id) {
   landing.delete(id);
   if (still() || Date.now() - t > 4000 || !el) return;
   el.animate([
-    { transform: 'translateY(-7px) rotate(-1deg)', opacity: 0.4 },
-    { transform: 'translateY(2px) rotate(.6deg)', opacity: 1, offset: 0.35 },
-    { transform: 'translateY(-1px) rotate(-.3deg)', offset: 0.6 },
-    { transform: 'translateY(.5px) rotate(.12deg)', offset: 0.8 },
+    { transform: 'translateY(-4.9px) rotate(-.7deg)', opacity: 0.4 },
+    { transform: 'translateY(1.4px) rotate(.42deg)', opacity: 1, offset: 0.35 },
+    { transform: 'translateY(-.7px) rotate(-.21deg)', offset: 0.6 },
+    { transform: 'translateY(.35px) rotate(.08deg)', offset: 0.8 },
     { transform: 'none', opacity: 1 },
   ], { duration: 900, easing: 'cubic-bezier(.33,.9,.4,1)' });
 }

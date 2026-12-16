@@ -442,18 +442,18 @@ dialog::backdrop{background:var(--scrim)}
   --float-shadow:0 14px 32px -12px #000000a6,0 2px 6px #00000059;
   --card-float:0 6px 14px -6px #000000a6,0 1px 2px #00000066;
 }
-@keyframes float{0%,100%{translate:0 0}50%{translate:0 -2px}}
-@keyframes float-soft{0%,100%{translate:0 0}50%{translate:0 -1px}}
+@keyframes float{0%,100%{translate:0 0}50%{translate:0 -1.4px}}
+@keyframes float-soft{0%,100%{translate:0 0}50%{translate:0 -.7px}}
 @keyframes drift{to{transform:translateX(-50%)}}
 /* panels surface from below the water line */
-@keyframes surface{from{opacity:0;translate:0 9px;scale:.993}60%{opacity:1;translate:0 -1.5px}to{translate:0 0;scale:1}}
-@keyframes toast-in{from{opacity:0;translate:0 7px}to{opacity:1;translate:0 0}}
+@keyframes surface{from{opacity:0;translate:0 6.3px;scale:.995}60%{opacity:1;translate:0 -1px}to{translate:0 0;scale:1}}
+@keyframes toast-in{from{opacity:0;translate:0 5px}to{opacity:1;translate:0 0}}
 
 /* every mode: cards lift on hover, the card view and dialogs rise in, toasts slide up */
 header.topnav{position:relative;z-index:10}
 .deck{display:flex;flex-direction:column;gap:16px;min-width:0}
 .card{transition:translate .25s var(--ease-float),box-shadow .25s var(--ease-float),background-color .15s}
-.card:hover{translate:0 -1px;box-shadow:var(--card-float)}
+.card:hover{translate:0 -.7px;box-shadow:var(--card-float)}
 .card.dragging{translate:0 0}
 .issue{animation:surface .45s var(--ease-float) both}
 dialog[open]{animation:surface .4s var(--ease-float) both}
