@@ -691,7 +691,7 @@ export function copyText(txt, el) {
 /* ---------- data ---------- */
 let unsubs = [];
 /* cards of the shown project that changed column since the last snapshot (moved here, by undo, or by someone else):
-   both boats rock and the card lands in its new one; a big batch (an import) is left still */
+   the boat it lands in rocks and the card drops into it; a big batch (an import) is left still */
 function sailMoves(before) {
   const moves = [];
   S.modules.forEach((m, id) => {

@@ -28,13 +28,12 @@ function ringAt(id, strength) {
   rippleSink({ left: Math.min(a.left, b.left), right: Math.max(a.right, b.right), top: a.top, bottom: b.bottom }, strength);
 }
 
-/* a card moved from one boat (column) to another: the one it left rises and rocks, the one it lands in dips under the new load */
+/* a card moved from one boat (column) to another: the boat it left stays still; the one it lands in dips under the new load,
+   rocks, and sends out its wave */
 export function rockBoats(from, to) {
   if (still()) return;
-  const col = id => document.querySelectorAll('[data-col="' + id + '"]');
-  col(from).forEach(el => rock(el, -0.9, 1400));
-  col(to).forEach(el => rock(el, 1.6, 1600));
-  ringAt(from, 0.55); ringAt(to, 1);
+  document.querySelectorAll('[data-col="' + to + '"]').forEach(el => rock(el, 1.6, 1600));
+  ringAt(to, 1);
 }
 /* cards that just changed boat, so each lands with a small splash when it appears in its new column */
 const landing = new Map();
