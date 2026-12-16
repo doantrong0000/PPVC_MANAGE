@@ -13,7 +13,7 @@ export const S = {
   online: navigator.onLine !== false, stale: false, pendTotal: 0, pendSlow: false,
   pend: new Map(), saveErr: new Set(), saved: new Set(), busy: new Set(),
   pid: LS.get('pid'), wantPid: null, pseq: 0, deleting: 0, syncMsg: null, open: null, seenUpd: null, uploading: 0,
-  asRole: LS.get('asRole') || '', bg: LS.get('bg') || 'sea', motion: LS.get('motion') || 'auto',
+  asRole: LS.get('asRole') || '', bg: LS.get('bg') || 'sea', motion: LS.get('motion') || 'on',
   filter: { pid: null, q: '', c: new Set() },
   toast: null, lost: [],
   /* the open card: what its text inputs show, which one has focus, edits held by a conflict */
@@ -752,7 +752,7 @@ export async function boot() {
     const me = await auth.me();
     S.me = me.id; S.myName = me.name || ''; S.email = me.email || ''; S.isOwner = !!me.isOwner; S.teams = !!me.teams;
     S.bg = bgOf(me.prefs && me.prefs.bg).id; applyBackground(S.bg); LS.set('bg', S.bg);
-    S.motion = (me.prefs && me.prefs.motion) || 'auto'; applyMotion(S.motion); LS.set('motion', S.motion);
+    S.motion = (me.prefs && me.prefs.motion) || 'on'; applyMotion(S.motion); LS.set('motion', S.motion);
     S.auth.state = 'in';
     subscribe();
   } catch (e) {

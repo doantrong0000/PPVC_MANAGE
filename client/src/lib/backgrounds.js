@@ -14,12 +14,12 @@ export const BACKGROUNDS = [
 ];
 export const bgOf = id => BACKGROUNDS.find(b => b.id === id) || BACKGROUNDS[0];
 
-/* motion: 'auto' follows the device's reduce-motion setting, 'on' / 'off' are the person's own choice; the result goes on <html data-motion> */
-export const MOTIONS = [['auto', 'Theo máy'], ['on', 'Bật'], ['off', 'Tắt']];
+/* motion: 'on' by default (the board is meant to move); 'auto' follows the device's reduce-motion setting, 'on' / 'off' are the person's own choice; the result goes on <html data-motion> */
+export const MOTIONS = [['on', 'Bật'], ['auto', 'Theo máy'], ['off', 'Tắt']];
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-let motionPref = 'auto';
+let motionPref = 'on';
 export function applyMotion(pref) {
-  motionPref = MOTIONS.some(m => m[0] === pref) ? pref : 'auto';
+  motionPref = MOTIONS.some(m => m[0] === pref) ? pref : 'on';
   document.documentElement.dataset.motion = motionPref === 'auto' ? (reduce.matches ? 'off' : 'on') : motionPref;
 }
 reduce.addEventListener('change', () => applyMotion(motionPref));
