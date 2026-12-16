@@ -523,3 +523,47 @@ canvas.water[data-ready="1"]{opacity:1}
 :root[data-bg="water"] .side,:root[data-bg="water"] .deck{--glass:#ffffffc2;--glass-strong:#ffffffe0}
 /* the boats are clear enough to see the water, and its rings, through them */
 :root[data-bg="water"] .col-head,:root[data-bg="water"] .cell{--glass:#ffffff6b;-webkit-backdrop-filter:blur(3px) saturate(1.2);backdrop-filter:blur(3px) saturate(1.2)}
+
+/* ---------- compact card view: tighter spacing, one line per step, Teams folded ---------- */
+.i-top{padding:10px 12px 4px 20px}
+.i-body{gap:12px 20px;grid-template-columns:minmax(0,1fr) 320px;padding:4px max(20px,env(safe-area-inset-right,0px)) 18px max(20px,env(safe-area-inset-left,0px))}
+.i-head{gap:10px}
+.i-main{gap:14px}
+.i-side,.i-details{gap:10px}
+.i-title{font-size:20px;line-height:24px}
+.i-sum{margin-top:2px;font-size:13px}
+.i-status .btn,.i-status .status-btn{height:30px}
+.i-sec h3{margin:0 0 6px;font-size:13px}
+.i-sec h3[title]{cursor:help}
+.issue-box textarea{min-height:52px}
+.i-box h3{padding:7px 12px;font-size:13px}
+.kv{grid-template-columns:84px minmax(0,1fr);gap:6px 10px;padding:8px 12px}
+.kv .k{font-size:13px}
+.kv input{height:30px;padding:2px 6px;font-size:13px}
+/* steps: dot | name over date | who */
+.steps{padding:2px 12px 6px}
+.steps li{grid-template-columns:10px minmax(0,1fr) 128px;align-items:center;gap:0 8px;padding:5px 0}
+.steps .dot{width:8px;height:8px;margin-top:0;border-width:2px}
+.steps .sname{flex-direction:column;justify-content:center;gap:0;font-size:13px;line-height:16px;min-width:0}
+.steps .sname>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.steps time{font-size:11px;line-height:14px}
+.steps input{grid-column:auto;height:26px;padding:2px 6px;font-size:12px;border-width:1px}
+.steps .prev{grid-column:auto;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.steps li.todo{padding:2px 0}
+.steps li.todo .sname{font-size:12px}
+.files{margin-bottom:6px}
+.files li{padding:5px 8px}
+.files .ficon{width:26px;height:26px}
+.link-row{margin-top:0;flex-wrap:wrap;align-items:center}
+.link-row .btn{height:30px}
+.link-row input{flex:1 1 180px;height:30px}
+.up-msg{margin:6px 0 0}
+.composer textarea{min-height:44px}
+.acts li{padding:8px 0}
+.teams{padding:0;border-radius:3px}
+.teams summary{padding:8px 12px;font-size:13px;font-weight:600;cursor:pointer;list-style-position:inside}
+.teams[open] summary{border-bottom:1px solid var(--border)}
+.teams>:not(summary){margin-left:12px;margin-right:12px}
+.teams[open]{padding-bottom:10px}
+.teams .t-form{margin-top:10px}
+.i-dates{margin-top:-2px}

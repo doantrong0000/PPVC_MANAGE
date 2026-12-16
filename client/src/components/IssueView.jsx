@@ -103,7 +103,7 @@ function StepInput({ m, s, st, skip, skipped, ed }) {
   const key = 'who:' + s.id;
   return (
     <input className="edit" list="whoList" maxLength={40} value={v} disabled={!ed}
-      placeholder={skip ? 'Step was skipped. Who did it? Type a name' : st && st.back ? 'Who is redoing this step? Type a name' : 'Who updated it? Type a name'}
+      placeholder={skip ? 'Skipped · who did it?' : st && st.back ? 'Who is redoing it?' : 'Who updated it?'}
       aria-label={'Who updated step ' + s.name + (skipped ? ' (skipped)' : '')}
       onChange={e => { setV(e.target.value); const id = m.id, sid = s.id; queueEdit(key, id, e.target.value.trim(), true, (val, i) => saveWho(sid, val, i)); }}
       onFocus={() => { focused.current = true; atFocus.current = v; }}
@@ -120,12 +120,18 @@ function Steps({ m }) {
         /* a step the card jumped over has no entry; it still gets a name box, and the first name typed creates the entry */
         const skip = !st && i < cur, skipped = skip || (done && !!st.skipped);
         const ed = s.id === 'firstcut' ? canIdent(m) : canWork(m);
+        /* one line per step: name and date on the left, who on the right; steps not reached yet are a short muted line */
+        const prev = later ? [st.who || null, st.t ? fmtDT(st.t) : null].filter(Boolean).join(' · ') : '';
         return (
-          <li key={s.id} className={'cat-' + s.cat + (done ? ' done' : '') + (now ? ' now' : '')}>
+          <li key={s.id} className={'cat-' + s.cat + (done ? ' done' : '') + (now ? ' now' : '') + (done || skip ? '' : ' todo')}
+            title={later ? 'Last time: ' + (prev || '—') + '. See History for all of it.' : undefined}>
             <span className="dot" aria-hidden="true" />
-            <span className="sname"><span>{s.name + (now ? ' (current)' : skipped ? ' (skipped)' : '')}</span><time>{done && st.t ? fmtDT(st.t) : skip ? 'skipped' : '—'}</time></span>
-            {later && <span className="prev">Last time: {[st.who || null, st.t ? fmtDT(st.t) : null].filter(Boolean).join(' · ') || '—'}. See History for all of it.</span>}
-            {(done || skip) && <StepInput m={m} s={s} st={st} skip={skip} skipped={skipped} ed={ed} />}
+            <span className="sname">
+              <span>{s.name + (now ? ' (current)' : skipped ? ' (skipped)' : '')}</span>
+              {(done && st.t) || skip ? <time>{done && st.t ? fmtDT(st.t) : 'skipped'}</time> : null}
+            </span>
+            {(done || skip) ? <StepInput m={m} s={s} st={st} skip={skip} skipped={skipped} ed={ed} />
+              : <span className="prev">{later ? 'last: ' + prev : ''}</span>}
           </li>
         );
       })}
@@ -139,9 +145,8 @@ function Files({ m, work }) {
   const okL = typeof m.pdfLink === 'string' && m.pdfLink.indexOf('https://') === 0;
   return (
     <section className="i-sec">
-      <h3 id="iSecFiles" tabIndex={-1}>PDF files</h3>
-      <p className="hint">Attach the drawing or a markup file so everyone can see where the problem is.</p>
-      <ul className="files">
+      <h3 id="iSecFiles" tabIndex={-1} title="Attach the drawing or a markup file so everyone can see where the problem is.">PDF files</h3>
+      {!!list.length && <ul className="files">
         {list.map(f => (
           <li key={f.id}>
             <span className="ficon" aria-hidden="true">PDF</span>
@@ -152,22 +157,20 @@ function Files({ m, work }) {
             {work && <ConfirmButton className="linkbtn danger" label="Remove" armedLabel="Click again to remove" onConfirm={() => removeFile(m.id, f)} />}
           </li>
         ))}
-        {!list.length && <li className="none">No PDF files yet.</li>}
-      </ul>
-      {work && (
-        <div className="up-row">
+      </ul>}
+      {/* upload, link and copy share one row */}
+      <div className="link-row">
+        {work && <>
           <label className="btn" htmlFor="iUpload" tabIndex={0} role="button" onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pdf.current.click(); } }}>＋ Upload PDF</label>
           <input id="iUpload" ref={pdf} type="file" accept="application/pdf,.pdf" multiple className="vh" tabIndex={-1}
             onChange={e => { const files = [...e.target.files]; e.target.value = ''; if (files.length) uploadFiles(files); }} />
-          <span className={'up-msg' + (S.upMsg.err ? ' err' : '')} role="status">{S.upMsg.text}</span>
-        </div>
-      )}
-      <div className="link-row">
+        </>}
         <label className="vh" htmlFor="iPdfLink">PDF link or path</label>
-        <Field f="pdfLink" maxLength={500} disabled={!work} placeholder="Or paste a link / path, e.g. \\server\project\ppvc\0012.pdf" />
+        <Field f="pdfLink" maxLength={500} disabled={!work} placeholder={list.length ? 'Or paste a link / path' : 'No PDF yet · or paste a link / path, e.g. \\\\server\\ppvc\\0012.pdf'} />
         <button className="btn" type="button" onClick={() => copyText(S.fields.pdfLink.trim(), document.getElementById('iPdfLink'))}>Copy</button>
+        {okL && <a className="ext" href={m.pdfLink} target="_blank" rel="noopener noreferrer">Open ↗</a>}
       </div>
-      {okL && <a className="ext" href={m.pdfLink} target="_blank" rel="noopener noreferrer">Open link ↗</a>}
+      {!!S.upMsg.text && <p className={'up-msg' + (S.upMsg.err ? ' err' : '')} role="status">{S.upMsg.text}</p>}
     </section>
   );
 }
@@ -304,8 +307,9 @@ function Teams({ m }) {
     } catch (e) { if (tok === token.current) setSt(s => ({ ...s, busy: false, msg: errText(e), err: true })); }
   };
   return (
-    <section className="teams" aria-labelledby="tH">
-      <h3 id="tH">Search Microsoft Teams</h3>
+    /* folded to one line until it is needed */
+    <details className="teams">
+      <summary id="tH">Search Microsoft Teams</summary>
       {S.teams ? (
         <form className="t-form" onSubmit={e => { e.preventDefault(); search(false); }}>
           <label className="vh" htmlFor="tQ">Keywords to search in Teams</label>
@@ -331,7 +335,7 @@ function Teams({ m }) {
       {st.next != null && !st.busy && <button className="linkbtn" type="button" onClick={() => search(true)}>More results</button>}
       <p className="t-fallback">Or open <a className="ext" href="https://teams.microsoft.com/" target="_blank" rel="noopener noreferrer">Teams ↗</a> and paste <code id="tCode">{kw}</code>
         <button className="linkbtn" type="button" onClick={() => copyText(kw, document.getElementById('tCode'))}>Copy</button></p>
-    </section>
+    </details>
   );
 }
 
@@ -390,8 +394,6 @@ export function IssueView() {
       <div className="i-box">
         <h3 id="iSecDetail" tabIndex={-1}>Details</h3>
         <div className="kv">
-          <span className="k">Status</span><span><Loz stage={m.stage} /></span>
-          <span className="k">Rev</span><span className="v">Rev {m.rev || '0'}</span>
           <label className="k" htmlFor="iCastIn">Cast no.</label><Field f="castNo" maxLength={8} inputMode="numeric" autoComplete="off" disabled={!ident} onEnterBlur />
           <label className="k" htmlFor="iNameIn">Name</label><Field f="name" maxLength={80} disabled={!ident} />
           <label className="k" htmlFor="iCreator">Firstcut by</label><Field f="creator" list="whoList" maxLength={40} disabled={!ident} />
@@ -447,8 +449,7 @@ export function IssueView() {
           {narrow && details}
           <div className="i-main">
             <section className={'i-sec issue-box' + (m.hold ? ' on' : '')}>
-              <h3><label htmlFor="iIssue">Where it is stuck</label></h3>
-              <p className="hint">A short summary of where things stand. Keep notes on each round (problems, fixes) under Activity below.</p>
+              <h3 title="A short summary of where things stand. Keep notes on each round (problems, fixes) under Activity below."><label htmlFor="iIssue">Where it is stuck</label></h3>
               <Field f="issue" as="textarea" rows={2} maxLength={2000} disabled={!work} placeholder="E.g. waiting for the engineer on the corner column starter bars; drawing is with the consultant…" />
             </section>
             <Files m={m} work={work} />
