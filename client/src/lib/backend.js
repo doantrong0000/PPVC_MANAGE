@@ -89,6 +89,7 @@ export const auth = {
   devLogin: id => call('POST', '/auth/dev-login', { id }),
   logout: () => call('POST', '/auth/logout', {}),
   profiles: ids => call('GET', '/api/users?ids=' + enc([].concat(ids).join(','))),
+  savePrefs: prefs => call('PUT', '/api/prefs', prefs),
 };
 
 export const assets = {

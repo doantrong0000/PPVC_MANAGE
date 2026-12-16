@@ -8,7 +8,10 @@ import { Avatar, Icon } from './ui.jsx';
 
 const CHIP_LABELS = [['hold', 'HOLDING'], ['open', 'Có vấn đề mở'], ['mine', 'Của tôi'], ['back', 'Bị trả về']];
 
-function Toolbar({ total, shown }) {
+export function Toolbar() {
+  useStore();
+  const mods = projMods(S.pid), match = matcher();
+  const total = mods.length, shown = match ? mods.filter(match).length : total;
   const [open, setOpen] = useState(false);
   const q = useRef(null);
   const F = S.filter, on = filterOn();
@@ -116,14 +119,13 @@ export function Board() {
   const r = roleIn(S.pid);
   return (
     <>
-      <Toolbar total={mods.length} shown={shown.length} />
       <div className="view">
         <div className="board" id="board">
           <div className={'bgrid' + (match ? ' fl' : '')} style={match ? { '--gtc': STAGES.map(s => mini(s) ? '40px' : 'min(80vw,272px)').join(' ') } : undefined}>
-            {STAGES.map(s => {
+            {STAGES.map((s, i) => {
               const all = mods.filter(m => m.stage === s.id).length, n = nOf[s.id] || 0, hold = shown.filter(m => m.stage === s.id && m.hold).length;
               return (
-                <div key={'h' + s.id} className={'col-head cat-' + s.cat + (mini(s) ? ' min' : '')} {...dropProps(s.id)}>
+                <div key={'h' + s.id} className={'col-head cat-' + s.cat + (mini(s) ? ' min' : '')} data-col={s.id} style={{ '--i': i }} {...dropProps(s.id)}>
                   <div className="ch-row"><span>{s.name}</span><span className="ch-count" title={match ? n + ' khớp lọc / ' + all + ' thẻ' : undefined}>{match ? n + '/' + all : n}</span></div>
                   <div className="ch-sub"><span className={'loz cat-' + s.cat}>{s.rev == null ? 'Done' : 'Rev ' + s.rev}</span>{!!hold && <span className="flagn">{hold} holding</span>}</div>
                 </div>
@@ -133,7 +135,7 @@ export function Board() {
               const its = shown.filter(m => m.stage === s.id).sort(cardCmp);
               const dropOk = r && (r !== 'engineer' || i >= ENG_FROM);
               return (
-                <div key={'c' + s.id} className={'cell' + (mini(s) ? ' min' : '')} {...dropProps(s.id)}>
+                <div key={'c' + s.id} className={'cell' + (mini(s) ? ' min' : '')} data-col={s.id} style={{ '--i': i }} {...dropProps(s.id)}>
                   {mini(s) && <span className="vname">{s.name}</span>}
                   {its.map(m => <Card key={m.id} m={m} />)}
                   {!its.length && <p className="cell-empty">{match && mods.some(m => m.stage === s.id) ? 'Không có thẻ khớp lọc' : dropOk ? 'Kéo thẻ vào đây' : 'Chưa có thẻ'}</p>}

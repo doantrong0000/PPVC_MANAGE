@@ -3,6 +3,7 @@ import { useEffect, useReducer } from 'react';
 import { STAGES, SIDX, ROLES, ENG_FROM, FIELD, SAVE_DELAY, BUSY_MS, CHECK_MS, MAX_BATCH } from './lib/constants.js';
 import { normStage, stageOf, revFor, normCast, castKey, natural, fold, countOn, fileList, stepOf, fmtDT, sleep, LS, pad2, boardCsv } from './lib/util.js';
 import { db, auth, assets, saveFile, setAuthLostHandler } from './lib/backend.js';
+import { applyBackground, applyMotion, bgOf } from './lib/backgrounds.js';
 
 export const S = {
   auth: { state: 'loading', mode: null, devUsers: [], error: null },
@@ -11,7 +12,7 @@ export const S = {
   online: navigator.onLine !== false, stale: false, pendTotal: 0, pendSlow: false,
   pend: new Map(), saveErr: new Set(), saved: new Set(), busy: new Set(),
   pid: LS.get('pid'), wantPid: null, pseq: 0, deleting: 0, syncMsg: null, open: null, seenUpd: null, uploading: 0,
-  asRole: LS.get('asRole') || '',
+  asRole: LS.get('asRole') || '', bg: LS.get('bg') || 'plain', motion: LS.get('motion') || 'auto',
   filter: { pid: null, q: '', c: new Set() },
   toast: null, lost: [],
   /* the open card: what its text inputs show, which one has focus, edits held by a conflict */
@@ -89,6 +90,28 @@ function normalizePid() {
   if (S.pid && S.filter.pid !== S.pid) loadFilter();
 }
 export function selectProject(id) { S.pid = id; S.wantPid = null; LS.set('pid', id); loadFilter(); schedule(); }
+/* each person's background is saved with their account (and kept in this browser so the next load starts with it) */
+export function setBackground(id) {
+  id = bgOf(id).id;
+  if (id === S.bg) return;
+  const prev = S.bg;
+  S.bg = id; applyBackground(id); LS.set('bg', id); schedule();
+  auth.savePrefs({ bg: id }).catch(e => {
+    if (S.bg !== id) return;
+    S.bg = prev; applyBackground(prev); LS.set('bg', prev); schedule();
+    toast('Chưa lưu được hình nền (' + ((e && e.code) || 'lỗi') + '). Thử lại sau.');
+  });
+}
+export function setMotion(v) {
+  if (v === S.motion) return;
+  const prev = S.motion;
+  S.motion = v; applyMotion(v); LS.set('motion', v); schedule();
+  auth.savePrefs({ motion: v }).catch(e => {
+    if (S.motion !== v) return;
+    S.motion = prev; applyMotion(prev); LS.set('motion', prev); schedule();
+    toast('Chưa lưu được cài đặt chuyển động (' + ((e && e.code) || 'lỗi') + '). Thử lại sau.');
+  });
+}
 export function setAsRole(v) { S.asRole = ROLES[v] || v === 'none' ? v : ''; LS.set('asRole', S.asRole); schedule(); }
 
 /* ---------- board filter: search + chips, per viewer and per project (localStorage only) ---------- */
@@ -710,6 +733,8 @@ export async function boot() {
   try {
     const me = await auth.me();
     S.me = me.id; S.myName = me.name || ''; S.email = me.email || ''; S.isOwner = !!me.isOwner; S.teams = !!me.teams;
+    S.bg = bgOf(me.prefs && me.prefs.bg).id; applyBackground(S.bg); LS.set('bg', S.bg);
+    S.motion = (me.prefs && me.prefs.motion) || 'auto'; applyMotion(S.motion); LS.set('motion', S.motion);
     S.auth.state = 'in';
     subscribe();
   } catch (e) {

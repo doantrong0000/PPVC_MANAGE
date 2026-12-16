@@ -56,6 +56,12 @@ Server phục vụ luôn bản React đã build ở cổng `PORT` (mặc định
 
 Tìm tin nhắn Teams trong thẻ: đặt `TEAMS_SEARCH=1` và cấp thêm quyền delegated `Chat.Read`, `ChannelMessage.Read.All` (cần admin duyệt). Khi tắt, thẻ chỉ hiện nút mở Teams và sao chép từ khóa.
 
+## Hình nền và chuyển động
+
+Nút bảng màu trên thanh trên cùng mở bộ hình nền có sẵn (`client/src/lib/backgrounds.js`). Mỗi người chọn riêng, lưu theo tài khoản (`users.prefs`, `PUT /api/prefs`). Khi có hình nền, các bảng thành tấm kính nổi trên nền, sóng trôi dưới đáy trang; mỗi lần bấm, thẻ, nút hoặc cột dập dềnh như thuyền (`client/src/lib/bob.js`).
+
+"Chuyển động: Theo máy" tắt hiệu ứng khi máy bật giảm chuyển động (Windows: Settings → Accessibility → Animation effects); chọn "Bật" hoặc "Tắt" để tự quyết.
+
 ## Vai trò theo dự án
 
 | Vai trò | Được làm |

@@ -2,9 +2,51 @@ import { useEffect, useRef, useState } from 'react';
 import { STAGES, ROLES } from '../lib/constants.js';
 import { normStage, hashIdx, initials } from '../lib/util.js';
 import {
-  S, useStore, canEdit, roleIn, isMgr, memberOf, canAddProject, projList, selectProject, setAsRole, openDlg, signOut,
+  S, useStore, canEdit, roleIn, isMgr, memberOf, canAddProject, projList, selectProject, setAsRole, openDlg, signOut, setBackground, setMotion,
 } from '../store.js';
+import { BACKGROUNDS, MOTIONS, deviceReducesMotion } from '../lib/backgrounds.js';
 import { Icon } from './ui.jsx';
+
+/* background picker: a palette button in the top bar opens a grid of the preset backgrounds */
+function BackgroundPicker() {
+  const [open, setOpen] = useState(false);
+  const wrap = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const cur = wrap.current.querySelector('.bg-swatch[aria-pressed="true"]') || wrap.current.querySelector('.bg-swatch');
+    if (cur) cur.focus();
+    const off = e => { if (!wrap.current || !wrap.current.contains(e.target)) setOpen(false); };
+    const esc = e => { if (e.key === 'Escape') { setOpen(false); wrap.current.querySelector('.icon-btn').focus(); } };
+    document.addEventListener('click', off); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('click', off); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  return (
+    <div className="bg-pick" ref={wrap}>
+      <button className="icon-btn" type="button" aria-label="Đổi hình nền" title="Đổi hình nền" aria-haspopup="dialog" aria-expanded={String(open)} onClick={e => { e.stopPropagation(); setOpen(v => !v); }}>
+        <Icon name="palette" />
+      </button>
+      {open && (
+        <div className="bg-pop" role="dialog" aria-label="Chọn hình nền">
+          <p className="bg-pop-h">Hình nền của bạn</p>
+          <div className="bg-grid">
+            {BACKGROUNDS.map(b => (
+              <button key={b.id} type="button" className="bg-swatch" aria-pressed={String(S.bg === b.id)} onClick={() => setBackground(b.id)}>
+                <span className="bg-prev" style={b.css ? { background: b.css } : undefined} />
+                <span className="bg-name">{b.name}</span>
+              </button>
+            ))}
+          </div>
+          <p className="bg-pop-h bg-pop-h2" id="mvH">Chuyển động</p>
+          <div className="seg" role="group" aria-labelledby="mvH">
+            {MOTIONS.map(([k, label]) => <button key={k} type="button" aria-pressed={String(S.motion === k)} onClick={() => setMotion(k)}>{label}</button>)}
+          </div>
+          {S.motion === 'auto' && deviceReducesMotion() && <p className="bg-pop-sub">Máy của bạn đang bật giảm chuyển động nên hiệu ứng đang tắt. Chọn “Bật” để xem bảng nổi và dập dềnh.</p>}
+          <p className="bg-pop-sub">Chỉ đổi trên tài khoản của bạn, lưu cho lần sau.</p>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function syncState() {
   let c = '', t = 'Đang tải…';
@@ -41,6 +83,7 @@ export function TopNav() {
           </select>
         </label>
       )}
+      <BackgroundPicker />
       {!!p && isMgr(S.pid) && <button className="btn primary" id="btnCreate" type="button" onClick={() => openDlg('create')}>＋ Tạo</button>}
       <div className="acct">
         <span className={'av a' + hashIdx(S.myName || '?')} style={{ width: 28, height: 28 }} aria-hidden="true">{initials(S.myName)}</span>

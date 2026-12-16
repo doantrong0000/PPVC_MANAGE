@@ -33,10 +33,21 @@ api.use((req, res, next) => {
 api.use(express.json({ limit: '1mb' }));
 
 const qUsers = db.prepare('SELECT id, name FROM users WHERE id = ?');
+const qPrefs = db.prepare('SELECT prefs FROM users WHERE id = ?');
+const qSetPrefs = db.prepare('UPDATE users SET prefs = ? WHERE id = ?');
+const readPrefs = id => { try { return JSON.parse((qPrefs.get(id) || {}).prefs || '{}') || {}; } catch { return {}; } };
 
 api.get('/me', (req, res) => {
   const u = req.user;
-  res.json({ id: u.id, name: u.name, email: u.email, avatarUrl: '', isOwner: isOwner(u), teams: config.teamsSearch && config.authMode === 'microsoft' });
+  res.json({ id: u.id, name: u.name, email: u.email, avatarUrl: '', isOwner: isOwner(u), teams: config.teamsSearch && config.authMode === 'microsoft', prefs: readPrefs(u.id) });
+});
+/* the person's own settings; only known keys with short ids are kept */
+api.put('/prefs', (req, res) => {
+  const b = req.body || {}, prefs = readPrefs(req.user.id);
+  if (typeof b.bg === 'string' && /^[a-z0-9-]{1,24}$/.test(b.bg)) prefs.bg = b.bg;
+  if (['auto', 'on', 'off'].includes(b.motion)) prefs.motion = b.motion;
+  qSetPrefs.run(JSON.stringify(prefs), req.user.id);
+  res.json(prefs);
 });
 api.get('/users', (req, res) => {
   const ids = String(req.query.ids || '').split(',').filter(Boolean).slice(0, 50);

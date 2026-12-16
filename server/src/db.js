@@ -44,6 +44,9 @@ CREATE TABLE IF NOT EXISTS kv (
 );
 `);
 
+/* per-person settings (background, …) added after the first release */
+try { db.exec('ALTER TABLE users ADD COLUMN prefs TEXT'); } catch { /* column already there */ }
+
 /* run fn inside one transaction */
 export function tx(fn) {
   db.exec('BEGIN');

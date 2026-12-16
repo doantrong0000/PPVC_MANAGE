@@ -1,0 +1,31 @@
+/* preset backgrounds the person picks from; everything but "plain" turns the board into glass panels floating over it */
+export const BACKGROUNDS = [
+  { id: 'plain', name: 'Mặc định', css: '' },
+  { id: 'ocean', name: 'Biển', css: 'radial-gradient(120% 80% at 80% 0%,#7dd3fc55 0%,transparent 60%),linear-gradient(165deg,#0ea5e9 0%,#2563eb 45%,#1e3a8a 100%)' },
+  { id: 'lagoon', name: 'Đầm phá', css: 'radial-gradient(90% 70% at 15% 10%,#ccfbf1 0%,transparent 60%),linear-gradient(160deg,#5eead4 0%,#22d3ee 50%,#0e7490 100%)' },
+  { id: 'sunset', name: 'Hoàng hôn', css: 'radial-gradient(80% 60% at 70% 15%,#fde68a88 0%,transparent 60%),linear-gradient(170deg,#fb923c 0%,#ec4899 50%,#6d28d9 100%)' },
+  { id: 'forest', name: 'Rừng', css: 'radial-gradient(90% 70% at 20% 0%,#d9f99d66 0%,transparent 60%),linear-gradient(165deg,#4d7c0f 0%,#15803d 45%,#064e3b 100%)' },
+  { id: 'night', name: 'Đêm', css: 'radial-gradient(1.5px 1.5px at 20% 30%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 70% 20%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 85% 60%,#fffa 50%,transparent 51%),radial-gradient(1px 1px at 40% 75%,#fffa 50%,transparent 51%),radial-gradient(80% 60% at 50% 0%,#4338ca88 0%,transparent 70%),linear-gradient(180deg,#0f172a 0%,#1e1b4b 100%)' },
+  { id: 'mint', name: 'Bạc hà', css: 'radial-gradient(70% 60% at 85% 10%,#fff 0%,transparent 60%),linear-gradient(160deg,#bbf7d0 0%,#a5f3fc 55%,#bae6fd 100%)' },
+  { id: 'lavender', name: 'Oải hương', css: 'radial-gradient(70% 60% at 15% 5%,#fff 0%,transparent 60%),linear-gradient(160deg,#e9d5ff 0%,#fbcfe8 55%,#fde2e4 100%)' },
+  { id: 'sand', name: 'Cát', css: 'radial-gradient(80% 60% at 80% 0%,#fffbeb 0%,transparent 60%),linear-gradient(165deg,#fde68a 0%,#fcd34d 40%,#d6a35c 100%)' },
+];
+export const bgOf = id => BACKGROUNDS.find(b => b.id === id) || BACKGROUNDS[0];
+
+/* motion: 'auto' follows the device's reduce-motion setting, 'on' / 'off' are the person's own choice; the result goes on <html data-motion> */
+export const MOTIONS = [['auto', 'Theo máy'], ['on', 'Bật'], ['off', 'Tắt']];
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+let motionPref = 'auto';
+export function applyMotion(pref) {
+  motionPref = MOTIONS.some(m => m[0] === pref) ? pref : 'auto';
+  document.documentElement.dataset.motion = motionPref === 'auto' ? (reduce.matches ? 'off' : 'on') : motionPref;
+}
+reduce.addEventListener('change', () => applyMotion(motionPref));
+export const deviceReducesMotion = () => reduce.matches;
+
+/* the chosen background goes on <html> (data-bg + --app-bg), so the CSS switches the whole page to floating glass */
+export function applyBackground(id) {
+  const b = bgOf(id), root = document.documentElement;
+  if (b.css) { root.dataset.bg = b.id; root.style.setProperty('--app-bg', b.css); }
+  else { delete root.dataset.bg; root.style.removeProperty('--app-bg'); }
+}

@@ -413,7 +413,8 @@ dialog::backdrop{background:var(--scrim)}
   .kv{grid-template-columns:100px minmax(0,1fr)}
   .toasts{left:16px;width:calc(100% - 32px)}
 }
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* motion off: the device asks for reduced motion (and the person left it on "Theo máy"), or they turned it off */
+:root[data-motion="off"] *{transition:none!important;animation:none!important}
 
 /* React root + sign-in page */
 #root{height:100%}
@@ -423,3 +424,86 @@ dialog::backdrop{background:var(--scrim)}
 .login-dev{font-size:13px}
 .login-users{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .acct .btn{height:28px;padding:0 8px;font-size:13px}
+
+/* ---------- floating panels, backgrounds, motion ---------- */
+:root{
+  --glass:#ffffffb3; --glass-strong:#ffffffdb; --glass-border:#ffffff8c;
+  --float-shadow:0 14px 32px -14px #0b1f3a73,0 2px 6px #0b1f3a1f;
+  --card-float:0 6px 14px -6px #0b1f3a4d,0 1px 2px #0b1f3a26;
+  --ease-float:cubic-bezier(.33,.9,.4,1);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --glass:#1d2125b8; --glass-strong:#22272be6; --glass-border:#ffffff1f;
+  --float-shadow:0 14px 32px -12px #000000a6,0 2px 6px #00000059;
+  --card-float:0 6px 14px -6px #000000a6,0 1px 2px #00000066;
+}}
+:root[data-theme="dark"]{
+  --glass:#1d2125b8; --glass-strong:#22272be6; --glass-border:#ffffff1f;
+  --float-shadow:0 14px 32px -12px #000000a6,0 2px 6px #00000059;
+  --card-float:0 6px 14px -6px #000000a6,0 1px 2px #00000066;
+}
+@keyframes float{0%,100%{translate:0 0}50%{translate:0 -4px}}
+@keyframes float-soft{0%,100%{translate:0 0}50%{translate:0 -2px}}
+@keyframes drift{to{transform:translateX(-50%)}}
+/* panels surface from below the water line */
+@keyframes surface{from{opacity:0;translate:0 18px;scale:.985}60%{opacity:1;translate:0 -3px}to{translate:0 0;scale:1}}
+@keyframes toast-in{from{opacity:0;translate:0 14px}to{opacity:1;translate:0 0}}
+
+/* every mode: cards lift on hover, the card view and dialogs rise in, toasts slide up */
+header.topnav{position:relative;z-index:10}
+.deck{display:flex;flex-direction:column;gap:16px;min-width:0}
+.card{transition:translate .25s var(--ease-float),box-shadow .25s var(--ease-float),background-color .15s}
+.card:hover{translate:0 -2px;box-shadow:var(--card-float)}
+.card.dragging{translate:0 0}
+.issue{animation:surface .45s var(--ease-float) both}
+dialog[open]{animation:surface .4s var(--ease-float) both}
+.toast{animation:toast-in .35s var(--ease-float) both}
+.status-menu,.bg-pop{animation:toast-in .22s var(--ease-float) both}
+
+/* background picker */
+.bg-pick{position:relative}
+.bg-pop{position:absolute;top:calc(100% + 6px);right:0;z-index:20;width:min(320px,calc(100vw - 32px));padding:12px;background:var(--surface);border-radius:10px;box-shadow:var(--shadow-overlay)}
+.bg-pop-h{margin:0 0 8px;font-weight:600;font-size:14px}
+.bg-pop-sub{margin:8px 0 0;font-size:12px;color:var(--text-subtlest)}
+.bg-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.bg-swatch{display:flex;flex-direction:column;gap:4px;padding:4px;border:0;border-radius:8px;background:none;cursor:pointer;color:var(--text-subtle);font-size:12px;text-align:center}
+.bg-swatch:hover{background:var(--bg-neutral)}
+.bg-prev{display:block;height:44px;border-radius:6px;background:var(--bg-sunken);border:1px solid var(--border)}
+.bg-swatch[aria-pressed="true"]{color:var(--selected-fg);font-weight:600}
+.bg-swatch[aria-pressed="true"] .bg-prev{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--brand)}
+
+/* waves along the bottom, behind everything; only with a background */
+.waves{display:none}
+:root[data-bg] .waves{display:block;position:fixed;left:0;right:0;bottom:0;height:130px;z-index:0;pointer-events:none;overflow:hidden}
+.wave{position:absolute;bottom:0;left:0;width:200%;fill:#fff;animation:drift linear infinite}
+.wave.w0{height:120px;opacity:.10;animation-duration:28s}
+.wave.w1{height:86px;opacity:.13;animation-duration:19s;animation-direction:reverse}
+.wave.w2{height:54px;opacity:.17;animation-duration:13s}
+
+/* with a background: glass panels floating over it, each column rising and falling on its own beat */
+:root[data-bg] body{background:var(--app-bg);background-attachment:fixed}
+:root[data-bg] .app{position:relative;z-index:1;background:transparent}
+:root[data-bg] header.topnav{background:var(--glass);border-bottom-color:var(--glass-border);-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5)}
+:root[data-bg] .side{margin:12px 0 12px 12px;border:1px solid var(--glass-border);border-radius:14px;background:var(--glass);box-shadow:var(--float-shadow);-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);animation:float-soft 9s ease-in-out infinite;animation-delay:-3s}
+:root[data-bg] .main{padding-left:16px}
+:root[data-bg] .deck{position:relative;z-index:4;padding:14px 18px;border:1px solid var(--glass-border);border-radius:14px;background:var(--glass-strong);box-shadow:var(--float-shadow);-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);animation:float-soft 10s ease-in-out infinite;animation-delay:-6s}
+:root[data-bg] .board{padding:6px 4px 28px}
+:root[data-bg] .col-head,:root[data-bg] .cell{background:var(--glass);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);border:1px solid var(--glass-border);animation:float 7s ease-in-out infinite;animation-delay:calc(var(--i,0) * -.8s)}
+:root[data-bg] .col-head{border-radius:14px 14px 0 0;border-bottom:0}
+:root[data-bg] .cell{border-radius:0 0 14px 14px;border-top:0;box-shadow:var(--float-shadow)}
+:root[data-bg] .col-head.drop,:root[data-bg] .cell.drop{background:var(--selected-bg)}
+:root[data-bg] .card{border-radius:8px;box-shadow:var(--card-float)}
+:root[data-bg] .card.hold{background:var(--flag-bg)}
+:root[data-bg] .view>.empty{background:var(--glass-strong);border:1px solid var(--glass-border);border-radius:14px;box-shadow:var(--float-shadow);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+:root[data-bg] .login{background:transparent;position:relative;z-index:1}
+:root[data-bg] .login .empty{background:var(--glass-strong);border:1px solid var(--glass-border);border-radius:14px;box-shadow:var(--float-shadow);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);animation:float-soft 8s ease-in-out infinite}
+@media (max-width:760px){
+  :root[data-bg] .side{margin:8px 8px 0;animation:none}
+  :root[data-bg] .main{padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
+  :root[data-bg] .deck{padding:10px 12px;animation:none}
+}
+.bg-pop-h2{margin-top:12px}
+.seg{display:flex;gap:2px;padding:2px;border-radius:6px;background:var(--bg-neutral)}
+.seg button{flex:1;height:28px;border:0;border-radius:4px;background:none;color:var(--text-subtle);font-size:13px;font-weight:500;cursor:pointer}
+.seg button:hover{background:var(--bg-neutral-hover)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--selected-fg);box-shadow:var(--shadow-card)}

@@ -15,6 +15,9 @@ const ICONS = {
   clip: (
     <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10.5 4.5 5.8 9.2a1.4 1.4 0 0 0 2 2l5-5a2.8 2.8 0 0 0-4-4L3.6 7.4a4.2 4.2 0 0 0 6 6L13.5 9.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
   ),
+  palette: (
+    <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M10 2.5a7.5 7.5 0 1 0 0 15c1 0 1.6-.7 1.6-1.5 0-.4-.2-.8-.4-1.1-.3-.3-.4-.6-.4-1 0-.8.7-1.5 1.5-1.5h1.8a3.4 3.4 0 0 0 3.4-3.4C17.5 5.6 14.1 2.5 10 2.5z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /><circle cx="6.3" cy="10" r="1.1" fill="currentColor" /><circle cx="7.8" cy="6.4" r="1.1" fill="currentColor" /><circle cx="11.6" cy="5.6" r="1.1" fill="currentColor" /><circle cx="14.4" cy="8.2" r="1.1" fill="currentColor" /></svg>
+  ),
   chev: (
     <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
   ),

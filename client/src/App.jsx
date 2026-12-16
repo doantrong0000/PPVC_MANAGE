@@ -1,6 +1,6 @@
 import { S, useStore, whoNames, signInDev } from './store.js';
 import { TopNav, Sidebar, ProjectHead, EmptyState } from './components/Shell.jsx';
-import { Board } from './components/Board.jsx';
+import { Board, Toolbar } from './components/Board.jsx';
 import { IssueView } from './components/IssueView.jsx';
 import { CreateDialog, ProjectDialog, MembersDialog } from './components/Dialogs.jsx';
 import { Toasts } from './components/Toasts.jsx';
@@ -29,6 +29,18 @@ function Login() {
   );
 }
 
+/* slow waves along the bottom of the page, behind the floating panels (shown only with a background picked) */
+function Waves() {
+  const wave = 'M0 30 Q 75 0 150 30 T 300 30 T 450 30 T 600 30 V 60 H 0 Z';
+  return (
+    <div className="waves" aria-hidden="true">
+      {[0, 1, 2].map(i => (
+        <svg key={i} className={'wave w' + i} viewBox="0 0 600 60" preserveAspectRatio="none"><path d={wave} /></svg>
+      ))}
+    </div>
+  );
+}
+
 function WhoList() {
   useStore();
   return <datalist id="whoList">{whoNames().map(n => <option key={n} value={n} />)}</datalist>;
@@ -39,7 +51,11 @@ function Main() {
   const p = S.pid ? S.projects.get(S.pid) : null;
   return (
     <main className="main" aria-label="Thẻ PPVC">
-      <ProjectHead />
+      {/* title, banner and search ride together on one panel, so they stay readable over any background */}
+      <div className="deck">
+        <ProjectHead />
+        {p && <Toolbar />}
+      </div>
       {p ? <Board /> : <div className="view"><EmptyState /></div>}
     </main>
   );
@@ -47,9 +63,10 @@ function Main() {
 
 export default function App() {
   useStore();
-  if (S.auth.state !== 'in') return <><Login /><Toasts /></>;
+  if (S.auth.state !== 'in') return <><Waves /><Login /><Toasts /></>;
   return (
     <>
+      <Waves />
       <div className="app">
         <TopNav />
         <Sidebar />
