@@ -516,3 +516,10 @@ dialog[open]{animation:surface .4s var(--ease-float) both}
 /* a card being dragged over a boat: it sits a little lower in the water, ready to take the load */
 :root[data-bg] .cell.drop{background:color-mix(in srgb,#38bdf8 22%,var(--glass))}
 :root[data-bg] .col-head.drop{background:color-mix(in srgb,#38bdf8 22%,var(--glass))}
+
+/* live water background (Mặt nước): a canvas under everything; the panels float over it */
+canvas.water{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block;pointer-events:none;opacity:0;transition:opacity .6s}
+canvas.water[data-ready="1"]{opacity:1}
+:root[data-bg="water"] .side,:root[data-bg="water"] .deck{--glass:#ffffffc2;--glass-strong:#ffffffe0}
+/* the boats are clear enough to see the water, and its rings, through them */
+:root[data-bg="water"] .col-head,:root[data-bg="water"] .cell{--glass:#ffffff6b;-webkit-backdrop-filter:blur(3px) saturate(1.2);backdrop-filter:blur(3px) saturate(1.2)}

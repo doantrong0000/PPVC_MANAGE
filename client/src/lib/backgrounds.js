@@ -1,6 +1,8 @@
 /* preset backgrounds the person picks from; everything but "plain" turns the board into glass panels floating over it */
 /* the first one is what everyone starts with; wave = colour of the waves along the bottom */
 export const BACKGROUNDS = [
+  /* drawn live (lib/water.js); the gradient shows until it is ready and wherever WebGL is missing */
+  { id: 'water', name: 'Mặt nước', live: true, css: 'radial-gradient(90% 70% at 50% 60%,#4cc4c6 0%,transparent 70%),linear-gradient(180deg,#1b8f9e 0%,#3fb6bb 55%,#1a7f91 100%)' },
   /* photo: Pexels 12915553, sea seen from straight above (free to use, no attribution required), with a light veil so the glass panels keep their contrast */
   { id: 'seaphoto', name: 'Ảnh biển', css: 'linear-gradient(#ffffff1f,#ffffff1f),url(/backgrounds/sea-above.jpg) center / cover no-repeat' },
   { id: 'sea', name: 'Biển nhạt', wave: '#0284c7', css: 'radial-gradient(110% 70% at 85% -10%,#ffffffcc 0%,transparent 55%),radial-gradient(90% 60% at 0% 100%,#7dd3fc80 0%,transparent 60%),linear-gradient(180deg,#f0f9ff 0%,#dbeafe 45%,#bae6fd 100%)' },

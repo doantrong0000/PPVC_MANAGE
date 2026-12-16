@@ -17,12 +17,25 @@ function rock(el, size, duration = 950) {
   ], { duration, easing: 'cubic-bezier(.33,.9,.4,1)', composite: 'add' });
 }
 
+/* the live water (when shown) takes rings where a boat rocks: off both sides of its hull and under its stern */
+let rippleSink = null;
+export function setRippleSink(fn) { rippleSink = fn; }
+function ringAt(id, strength) {
+  const cell = rippleSink && document.querySelector('.cell[data-col="' + id + '"]');
+  if (!cell) return;
+  const r = cell.getBoundingClientRect(), mid = (Math.max(r.top, 0) + Math.min(r.bottom, innerHeight)) / 2;
+  rippleSink(r.left - 4, mid, strength * 0.7);
+  rippleSink(r.right + 4, mid, strength * 0.7);
+  rippleSink(r.left + r.width / 2, Math.min(r.bottom, innerHeight - 8), strength);
+}
+
 /* a card moved from one boat (column) to another: the one it left rises and rocks, the one it lands in dips under the new load */
 export function rockBoats(from, to) {
   if (still()) return;
   const col = id => document.querySelectorAll('[data-col="' + id + '"]');
   col(from).forEach(el => rock(el, -0.9, 1400));
   col(to).forEach(el => rock(el, 1.6, 1600));
+  ringAt(from, 0.55); ringAt(to, 1);
 }
 /* cards that just changed boat, so each lands with a small splash when it appears in its new column */
 const landing = new Map();
@@ -50,6 +63,6 @@ export function installBob() {
     if (small) { rock(small, 0.5); return; }
     /* pressing a column (not a card in it) rocks the whole column, head and body together */
     const col = t.closest('[data-col]');
-    if (col) document.querySelectorAll('[data-col="' + col.dataset.col + '"]').forEach(x => rock(x, 0.6));
+    if (col) { document.querySelectorAll('[data-col="' + col.dataset.col + '"]').forEach(x => rock(x, 0.6)); ringAt(col.dataset.col, 0.45); }
   }, { passive: true });
 }

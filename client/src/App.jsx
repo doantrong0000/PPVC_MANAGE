@@ -5,6 +5,10 @@ import { IssueView } from './components/IssueView.jsx';
 import { CreateDialog, ProjectDialog, MembersDialog } from './components/Dialogs.jsx';
 import { Toasts } from './components/Toasts.jsx';
 import { Icon } from './components/ui.jsx';
+import { useEffect, useRef } from 'react';
+import { createWater } from './lib/water.js';
+import { setRippleSink } from './lib/bob.js';
+import { bgOf } from './lib/backgrounds.js';
 
 function Login() {
   const a = S.auth;
@@ -27,6 +31,21 @@ function Login() {
       </div>
     </div>
   );
+}
+
+/* the live water background: a canvas behind everything, drawn by lib/water.js; boats rocking send it rings */
+function Water() {
+  const ref = useRef(null);
+  const api = useRef(null);
+  useEffect(() => {
+    const still = () => document.documentElement.dataset.motion === 'off';
+    api.current = createWater(ref.current, { still });
+    if (!api.current) return; // no WebGL: the CSS gradient stays
+    ref.current.dataset.ready = '1';    setRippleSink((x, y, s) => api.current.ripple(x, y, s));
+    return () => { setRippleSink(null); api.current.destroy(); api.current = null; };
+  }, []);
+  useEffect(() => { if (api.current) api.current.refresh(); }, [S.motion]);
+  return <canvas ref={ref} className="water" aria-hidden="true" />;
 }
 
 /* slow waves along the bottom of the page, behind the floating panels (shown only with a background picked) */
@@ -63,10 +82,11 @@ function Main() {
 
 export default function App() {
   useStore();
-  if (S.auth.state !== 'in') return <><Waves /><Login /><Toasts /></>;
+  const live = bgOf(S.bg).live;
+  if (S.auth.state !== 'in') return <>{live ? <Water /> : <Waves />}<Login /><Toasts /></>;
   return (
     <>
-      <Waves />
+      {live ? <Water /> : <Waves />}
       <div className="app">
         <TopNav />
         <Sidebar />
